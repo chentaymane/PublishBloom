@@ -431,7 +431,7 @@ function NeedsYou({ posts, onOpen, onApprove, approving }) {
 // Published
 // ---------------------------------------------------------------------------
 
-function Published({ posts, onOpen }) {
+function PublishedList({ posts, onOpen, filtered }) {
   if (!posts) {
     return (
       <div className="skeleton-stack">
@@ -444,8 +444,8 @@ function Published({ posts, onOpen }) {
     return (
       <div className="empty-state">
         <span className="empty-icon"><NavIcon name="history" size={26} /></span>
-        <p className="empty-title">Nothing published yet</p>
-        <p>Posts appear here once they are live, with a link to each one.</p>
+        <p className="empty-title">{filtered ? 'No posts match your filters' : 'Nothing published yet'}</p>
+        <p>{filtered ? 'Try a different phrase or platform.' : 'Published posts and their links appear here.'}</p>
       </div>
     );
   }
@@ -551,6 +551,13 @@ function SchedulePage() {
   const [data, setData] = useState(null);
   const [needs, setNeeds] = useState([]);
   const [published, setPublished] = useState(null);
+  const [publishedError, setPublishedError] = useState('');
+  const [scheduleError, setScheduleError] = useState('');
+  const [publishedQuery, setPublishedQuery] = useState({ search: '', platform: '', offset: 0 });
+  const [historySearch, setHistorySearch] = useState('');
+  const [historyPlatform, setHistoryPlatform] = useState('');
+  const [nextOffset, setNextOffset] = useState(null);
+  const [publishedReload, setPublishedReload] = useState(0);
   const [filters, setFilters] = useState({ platform: null, automation: params.get('automation') });
   const [open, setOpen] = useState(null);
   const [toast, setToast] = useState(null);
@@ -572,23 +579,43 @@ function SchedulePage() {
         fetch('/api/schedule', { cache: 'no-store' }),
         fetch('/api/queue', { cache: 'no-store' }),
       ]);
-      if (rs.status === 401) { router.push('/login'); return; }
+      if (rs.status === 401 || rq.status === 401) { router.push('/login?next=%2Fschedule'); return; }
+      if (!rs.ok || !rq.ok) throw new Error('Schedule unavailable');
       const s = await rs.json();
       const q = await rq.json();
       setData(s);
       setNeeds((q.posts || []).filter((p) => ['draft', 'failed', 'unconfirmed'].includes(p.status)));
-    } catch { /* keep what is on screen; the next poll retries */ }
+      setScheduleError('');
+    } catch {
+      setScheduleError('Could not refresh the schedule.');
+    }
   }, [router]);
 
-  const loadPublished = useCallback(() => {
-    fetch('/api/queue?view=published', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setPublished(d.posts || []))
-      .catch(() => {});
-  }, []);
-
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { if (tab === 'published') loadPublished(); }, [tab, loadPublished]);
+  const publishedParams = new URLSearchParams({
+    view: 'published', search: publishedQuery.search, platform: publishedQuery.platform,
+  }).toString();
+  useEffect(() => {
+    if (tab !== 'published') return;
+    const controller = new AbortController();
+    setPublished(null);
+    setPublishedError('');
+    setNextOffset(null);
+    fetch(`/api/queue?${publishedParams}&offset=${publishedQuery.offset}`, {
+      cache: 'no-store',
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
+    }).then(async (r) => {
+      if (r.status === 401) { router.push('/login?next=%2Fschedule%3Ftab%3Dpublished'); return; }
+      if (!r.ok) throw new Error('Published posts unavailable');
+      const result = await r.json();
+      if (controller.signal.aborted) return;
+      setPublished(result.posts);
+      setNextOffset(result.nextOffset);
+    }).catch(() => {
+      if (!controller.signal.aborted) setPublishedError('Could not load published posts.');
+    });
+    return () => controller.abort();
+  }, [tab, publishedParams, publishedQuery.offset, publishedReload, router]);
 
   // Posts move on their own — written by the scheduler, sent at their minute —
   // so the page follows along. Faster while something is visibly in motion.
@@ -626,8 +653,8 @@ function SchedulePage() {
       load();
     } : null);
     load();
-    if (tab === 'published') loadPublished();
-  }, [say, load, loadPublished, tab]);
+    if (tab === 'published') setPublishedReload((n) => n + 1);
+  }, [say, load, tab]);
 
   async function slotAction(item, action) {
     const key = item.kind === 'skipped-slot' ? item.key : `${item.automation_id}|${item.slot}`;
@@ -715,19 +742,65 @@ function SchedulePage() {
         ))}
       </div>
 
-      {!data ? (
+      {scheduleError && tab !== 'published' && (
+        <div className="notice err" role="alert">
+          {scheduleError} <button className="btn btn-outline btn-sm" onClick={load}>Try again</button>
+        </div>
+      )}
+      {tab === 'published' ? (
+        <>
+          <form className="panel published-toolbar" onSubmit={(e) => {
+            e.preventDefault();
+            setPublishedQuery({ search: historySearch.trim(), platform: historyPlatform, offset: 0 });
+            setPublishedReload((n) => n + 1);
+          }}>
+            <div className="field">
+              <label htmlFor="published-search">Search published posts</label>
+              <input id="published-search" type="search" maxLength={120} value={historySearch}
+                     onChange={(e) => setHistorySearch(e.target.value)} placeholder="Caption, theme, or product" />
+            </div>
+            <div className="field">
+              <label htmlFor="published-platform">Platform</label>
+              <select id="published-platform" value={historyPlatform} onChange={(e) => setHistoryPlatform(e.target.value)}>
+                <option value="">All platforms</option>
+                {Object.keys(PLATFORM_COLORS).map((key) => <option key={key} value={key}>{platformName(key)}</option>)}
+              </select>
+            </div>
+            <div className="head-actions">
+              <button className="btn btn-accent" type="submit">Apply filters</button>
+              {published?.length > 0 && (
+                <a className="btn btn-outline" href={`/api/queue?${publishedParams}&format=csv`}
+                   title="Download up to 5,000 matching posts">Export CSV</a>
+              )}
+            </div>
+          </form>
+          {publishedError ? (
+            <div className="notice err" role="alert">
+              {publishedError} <button className="btn btn-outline btn-sm" onClick={() => setPublishedReload((n) => n + 1)}>Try again</button>
+            </div>
+          ) : (
+            <PublishedList posts={published} onOpen={setOpen} filtered={Boolean(publishedQuery.search || publishedQuery.platform)} />
+          )}
+          {published && (nextOffset !== null || publishedQuery.offset > 0) && (
+            <div className="head-actions published-pages">
+              <button className="btn btn-outline" disabled={publishedQuery.offset === 0}
+                      onClick={() => setPublishedQuery((q) => ({ ...q, offset: Math.max(0, q.offset - 60) }))}>Previous</button>
+              <button className="btn btn-outline" disabled={nextOffset === null}
+                      onClick={() => setPublishedQuery((q) => ({ ...q, offset: nextOffset }))}>Next</button>
+            </div>
+          )}
+        </>
+      ) : !data && !scheduleError ? (
         <div className="skeleton-stack">
           <div className="skeleton" style={{ height: 90 }} />
           <div className="skeleton" style={{ height: 90 }} />
           <div className="skeleton" style={{ height: 90 }} />
         </div>
-      ) : tab === 'upcoming' ? (
+      ) : !data ? null : tab === 'upcoming' ? (
         <Upcoming data={data} filters={filters} setFilters={setFilters}
                   onOpen={setOpen} onSlot={slotAction} slotBusy={slotBusy} />
-      ) : tab === 'review' ? (
-        <NeedsYou posts={needs} onOpen={setOpen} onApprove={approve} approving={approving} />
       ) : (
-        <Published posts={published} onOpen={setOpen} />
+        <NeedsYou posts={needs} onOpen={setOpen} onApprove={approve} approving={approving} />
       )}
 
       {openPost && (

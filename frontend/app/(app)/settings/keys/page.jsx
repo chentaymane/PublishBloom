@@ -40,9 +40,10 @@ function Keys() {
       <section className="panel">
         <p className="panel-title">Write the content</p>
         <p className="hint" style={{ marginTop: 0, marginBottom: 16 }}>
-          Groq is free and fast. Or bring your own ChatGPT, Gemini or Claude key.
+          Start with Groq on its free plan. Add OpenRouter Free for a second route when Groq is unavailable.
+          Other configured providers may apply their standard rates.
         </p>
-        <KeyManager filter={['groq', 'openai', 'gemini', 'anthropic']} />
+        <KeyManager filter={['groq', 'openrouter', 'openai', 'gemini', 'anthropic']} />
       </section>
     </>
   );

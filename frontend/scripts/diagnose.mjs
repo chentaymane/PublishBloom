@@ -6,9 +6,9 @@ nextEnv.loadEnvConfig(process.cwd());
 
 const checks = {};
 for (const name of ['DATABASE_URL', 'AUTH_SECRET', 'CRON_SECRET', 'APP_BASE_URL',
-  'GROQ_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY',
+  'GROQ_API_KEY', 'OPENROUTER_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY',
   'POSTLY_POLLINATIONS_KEY', 'RENDER_WORKER_TOKEN']) {
-  const userKey = ['GROQ_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY'].includes(name);
+  const userKey = ['GROQ_API_KEY', 'OPENROUTER_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY'].includes(name);
   checks[name] = process.env[name] ? 'configured' : userKey ? 'not set (may use per-user keys)' : 'not set';
 }
 console.log('Configuration (presence only):', checks);

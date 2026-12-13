@@ -32,10 +32,18 @@ export const CREDENTIAL_KINDS = {
   groq: {
     label: 'Groq',
     purpose: 'generate',
-    blurb: 'Free and very fast. The recommended starting point.',
+    blurb: 'Start here for fast drafts with GPT-OSS 20B on the free plan.',
     signupUrl: 'https://console.groq.com/keys',
     placeholder: 'gsk_...',
-    defaultModel: 'llama-3.3-70b-versatile',
+    defaultModel: 'openai/gpt-oss-20b',
+  },
+  openrouter: {
+    label: 'OpenRouter Free',
+    purpose: 'generate',
+    blurb: 'Switches among available free models when Groq cannot write a draft.',
+    signupUrl: 'https://openrouter.ai/settings/keys',
+    placeholder: 'sk-or-v1-...',
+    defaultModel: 'openrouter/free',
   },
   openai: {
     label: 'OpenAI (ChatGPT)',
@@ -51,7 +59,7 @@ export const CREDENTIAL_KINDS = {
     blurb: 'Google\'s models, with a free tier of their own.',
     signupUrl: 'https://aistudio.google.com/apikey',
     placeholder: 'AIza...',
-    defaultModel: 'gemini-2.0-flash',
+    defaultModel: 'gemini-3.1-flash-lite',
   },
   anthropic: {
     label: 'Anthropic (Claude)',
@@ -65,13 +73,14 @@ export const CREDENTIAL_KINDS = {
 
 // Generation providers, in the order they are tried. The first one the user
 // holds a key for writes the copy; the rest are fallbacks.
-export const WRITER_KINDS = ['groq', 'openai', 'gemini', 'anthropic'];
+export const WRITER_KINDS = ['groq', 'openrouter', 'openai', 'gemini', 'anthropic'];
 
 // Env fallback per kind, so the deployment owner needs no setup.
 const ENV_FALLBACK = {
   zernio: 'ZERNIO_API_KEY',
   socialapi: 'SOCIALAPI_KEY',
   groq: 'GROQ_API_KEY',
+  openrouter: 'OPENROUTER_API_KEY',
   openai: 'OPENAI_API_KEY',
   gemini: 'GEMINI_API_KEY',
   anthropic: 'ANTHROPIC_API_KEY',
@@ -80,6 +89,10 @@ const ENV_FALLBACK = {
 function envKey(kind) {
   const name = ENV_FALLBACK[kind];
   return name ? process.env[name] || null : null;
+}
+
+export function hasEnvironmentWriter() {
+  return WRITER_KINDS.some((kind) => Boolean(envKey(kind)));
 }
 
 // Every stored credential of one kind, newest last, decrypted.
@@ -284,12 +297,17 @@ export async function verifySecret(kind, secret) {
       if (!r.ok) return { ok: false, error: `OpenAI rejected the key (HTTP ${r.status})` };
       return { ok: true };
     }
+    if (kind === 'openrouter') {
+      const r = await fetch('https://openrouter.ai/api/v1/key', {
+        headers: { Authorization: `Bearer ${secret}` }, signal: timeout,
+      });
+      if (!r.ok) return { ok: false, error: `OpenRouter rejected the key (HTTP ${r.status})` };
+      return { ok: true };
+    }
     if (kind === 'gemini') {
-      // Gemini authenticates with a query parameter rather than a header.
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(secret)}`,
-        { signal: timeout }
-      );
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+        headers: { 'x-goog-api-key': secret }, signal: timeout,
+      });
       if (!r.ok) return { ok: false, error: `Gemini rejected the key (HTTP ${r.status})` };
       return { ok: true };
     }

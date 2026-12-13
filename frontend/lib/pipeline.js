@@ -14,6 +14,7 @@ import {
 } from './socialapi.js';
 import { createZernioPost, listRecentPosts as listRecentZernioPosts } from './zernio.js';
 import { modelFor, forgetModel, isModelError } from './models.js';
+import { WRITER_KINDS } from './credentials.js';
 import { persistImage, persistImages, storeImage } from './imagestore.js';
 import { designSlides, canDesign } from './designer.js';
 import { pickRecipe, recipeBrief, occasionFor } from './recipes.js';
@@ -412,6 +413,11 @@ const WRITERS = {
     dialect: 'openai',
     jsonMode: true,
   },
+  openrouter: {
+    url: 'https://openrouter.ai/api/v1/chat/completions',
+    dialect: 'openai',
+    jsonMode: true,
+  },
   openai: {
     url: 'https://api.openai.com/v1/chat/completions',
     dialect: 'openai',
@@ -423,34 +429,32 @@ const WRITERS = {
 
 // The order providers are tried in. The first one with a key wins; the rest
 // are fallbacks, so a rate-limited provider does not stop a post going out.
-export const WRITER_ORDER = ['groq', 'openai', 'gemini', 'anthropic'];
+export const WRITER_ORDER = WRITER_KINDS;
 
-async function callWriter(kind, prompts) {
+async function callWriter(kind, prompts, deadline) {
+  const model = await modelFor(kind, { signal: deadline });
   try {
-    return await callWriterWithModel(kind, prompts, await modelFor(kind));
+    return await callWriterWithModel(kind, prompts, model, deadline);
   } catch (e) {
     // The provider retired the model. Rediscover what it serves now and try
     // once more, so a retirement costs one post's latency rather than every
     // post until someone notices.
-    if (!isModelError(e.message)) throw e;
-    const available = await forgetModel(kind);
-    const retryModel = await modelFor(kind);
-    try {
-      return await callWriterWithModel(kind, prompts, retryModel);
-    } catch (retryError) {
-      throw new Error(
-        `${retryError.message}` +
-        (available.length ? ` (models this key can use: ${available.slice(0, 6).join(', ')})` : '')
-      );
-    }
+    if (kind === 'openrouter' || deadline.aborted || !isModelError(e.message)) throw e;
+    await forgetModel(kind, model);
+    const retryModel = await modelFor(kind, { signal: deadline, exclude: model });
+    if (!retryModel) throw e;
+    return callWriterWithModel(kind, prompts, retryModel, deadline);
   }
 }
 
-async function callWriterWithModel(kind, { systemPrompt, userPrompt }, model) {
+async function callWriterWithModel(kind, { systemPrompt, userPrompt, expectedFormat }, model, deadline) {
   const spec = WRITERS[kind];
   if (!spec) throw new Error(`unknown writer: ${kind}`);
   const key = await keyFor(kind);
   if (!key) throw new Error(`no ${kind} key`);
+  deadline.throwIfAborted();
+  const signal = AbortSignal.any([deadline, AbortSignal.timeout(10000)]);
+  const maxTokens = expectedFormat === 'video' ? 2600 : expectedFormat === 'carousel' ? 2000 : 1400;
 
   if (spec.dialect === 'openai') {
     const res = await fetch(spec.url, {
@@ -459,33 +463,37 @@ async function callWriterWithModel(kind, { systemPrompt, userPrompt }, model) {
       body: JSON.stringify({
         model,
         temperature: 0.8,
+        ...(kind === 'openrouter' ? { max_tokens: maxTokens } : { max_completion_tokens: maxTokens }),
+        ...(kind === 'groq' && /^openai\/gpt-oss-(20b|120b)$/.test(model)
+          ? { reasoning_effort: 'low' } : {}),
         ...(spec.jsonMode ? { response_format: { type: 'json_object' } } : {}),
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
         ],
       }),
-      signal: AbortSignal.timeout(45000),
+      signal,
     });
     const json = await res.json();
-    if (!res.ok) throw new Error(json?.error?.message || `${kind} HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`${kind} HTTP ${res.status}: ${json?.error?.message || 'request failed'}`);
     return json.choices?.[0]?.message?.content || '';
   }
 
   if (spec.dialect === 'gemini') {
-    // Gemini takes the key as a query parameter and calls the system prompt
-    // "system_instruction".
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           system_instruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-          generationConfig: { temperature: 0.8, responseMimeType: 'application/json' },
+          generationConfig: {
+            temperature: 0.8, responseMimeType: 'application/json', maxOutputTokens: maxTokens,
+            ...(model.startsWith('gemini-3.1-flash-lite') ? { thinkingConfig: { thinkingLevel: 'MINIMAL' } } : {}),
+          },
         }),
-        signal: AbortSignal.timeout(45000),
+        signal,
       }
     );
     const json = await res.json();
@@ -503,12 +511,12 @@ async function callWriterWithModel(kind, { systemPrompt, userPrompt }, model) {
       },
       body: JSON.stringify({
         model,
-        max_tokens: 2048,
+        max_tokens: maxTokens,
         temperature: 0.8,
         system: systemPrompt,
         messages: [{ role: 'user', content: userPrompt }],
       }),
-      signal: AbortSignal.timeout(45000),
+      signal,
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json?.error?.message || `Anthropic HTTP ${res.status}`);
@@ -593,8 +601,10 @@ export async function generateCopy(prompts, subject) {
   const errors = [];
   const unreadable = [];
   const userId = currentUserIdFromContext();
+  const deadline = AbortSignal.timeout(26000);
 
   for (const kind of WRITER_ORDER) {
+    if (deadline.aborted) break;
     // Skip providers this user has no key for, rather than counting them as
     // failures — otherwise the error message is mostly noise.
     if (!(await keyFor(kind))) {
@@ -613,7 +623,7 @@ export async function generateCopy(prompts, subject) {
     // writing a day of posts ahead sends several requests in quick succession.
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const raw = await callWriter(kind, prompts);
+        const raw = await callWriter(kind, prompts, deadline);
         const copy = parseCopy(raw, subject);
         if (!copy.caption) throw new Error('empty caption returned');
         if (prompts.expectedFormat === 'video' && !(copy.scenes?.length >= 2)) {
@@ -627,11 +637,11 @@ export async function generateCopy(prompts, subject) {
         const wait = /rate limit|429|too many requests/i.test(e.message)
           ? Number(/try again in ([\d.]+)\s*s/i.exec(e.message)?.[1] || 0)
           : 0;
-        if (attempt === 0 && wait > 0 && wait <= 30) {
+        if (attempt === 0 && !deadline.aborted && wait > 0 && wait <= 2) {
           await new Promise((r) => setTimeout(r, Math.ceil((wait + 0.5) * 1000)));
           continue;
         }
-        errors.push(`${kind}: ${e.message}`);
+        errors.push(`${kind}: ${e.name === 'TimeoutError' ? 'request timed out' : e.message}`);
         break;
       }
     }
@@ -643,7 +653,7 @@ export async function generateCopy(prompts, subject) {
 
   if (errors.length === 0) {
     throw new Error(
-      'no AI writer configured — add a Groq, OpenAI, Gemini or Anthropic key in Settings → API keys' + keyNote
+      'no AI writer configured — add a writer key in Settings → API keys' + keyNote
     );
   }
   throw new Error(`copy generation failed (${errors.join(' | ')})${keyNote}`);

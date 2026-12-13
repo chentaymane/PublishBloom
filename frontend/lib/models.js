@@ -17,24 +17,23 @@ import { createHash } from 'node:crypto';
 // (`gpt-4o-mini-2024-07-18`) still matches `gpt-4o-mini`.
 const PREFERRED = {
   groq: [
+    'openai/gpt-oss-20b',
     'openai/gpt-oss-120b',
     'qwen/qwen3',
-    'openai/gpt-oss-20b',
     'llama-3.3-70b',
-    'groq/compound',
     'llama-3.1-8b',
   ],
   openai: ['gpt-4o-mini', 'gpt-4.1-mini', 'gpt-4o', 'gpt-4.1'],
-  gemini: ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-flash'],
+  gemini: ['gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'],
   anthropic: ['claude-sonnet-4-5', 'claude-3-5-sonnet', 'claude-3-5-haiku'],
 };
 
 // Used when discovery is impossible (no listing endpoint, or the call fails).
 // Never the only line of defence — the caller retries on a model error.
 const FALLBACK = {
-  groq: 'openai/gpt-oss-120b',
+  groq: 'openai/gpt-oss-20b',
   openai: 'gpt-4o-mini',
-  gemini: 'gemini-2.0-flash',
+  gemini: 'gemini-3.1-flash-lite',
   anthropic: 'claude-sonnet-4-5',
 };
 
@@ -49,10 +48,11 @@ const ENV_OVERRIDE = {
 const LIST_URL = {
   groq: 'https://api.groq.com/openai/v1/models',
   openai: 'https://api.openai.com/v1/models',
+  gemini: 'https://generativelanguage.googleapis.com/v1beta/models',
 };
 
 // Models that exist but cannot write a caption: speech, moderation, embeddings.
-const NOT_A_WRITER = /whisper|tts|guard|embed|moderation|vision-only|orpheus|distil/i;
+const NOT_A_WRITER = /whisper|tts|guard|embed|moderation|vision-only|orpheus|distil|image|audio|realtime|transcri|compound|computer-use/i;
 
 // Resolved model per provider, cached for the life of the lambda. Discovery is
 // one extra request; doing it on every post would be wasteful, and doing it
@@ -73,19 +73,23 @@ async function scopeFor(kind) {
   return `${kind}:${fingerprint}`;
 }
 
-async function listModels(kind) {
+async function listModels(kind, signal) {
   const url = LIST_URL[kind];
   if (!url) return null;
   const key = await keyFor(kind);
   if (!key) return null;
   try {
     const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${key}` },
-      signal: AbortSignal.timeout(15000),
+      headers: kind === 'gemini' ? { 'x-goog-api-key': key } : { Authorization: `Bearer ${key}` },
+      signal: AbortSignal.any([AbortSignal.timeout(3500), ...(signal ? [signal] : [])]),
     });
     if (!res.ok) return null;
     const json = await res.json();
-    const ids = (json.data || []).map((m) => m.id).filter((id) => id && !NOT_A_WRITER.test(id));
+    const models = kind === 'gemini'
+      ? (json.models || []).filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
+          .map((m) => m.name?.replace(/^models\//, ''))
+      : (json.data || []).map((m) => m.id);
+    const ids = models.filter((id) => id && !NOT_A_WRITER.test(id));
     return ids.length ? ids : null;
   } catch {
     return null;
@@ -93,17 +97,20 @@ async function listModels(kind) {
 }
 
 // The best available model for a provider.
-export async function modelFor(kind) {
+export async function modelFor(kind, { signal, exclude } = {}) {
+  // This route always picks a free endpoint. A deployment override cannot
+  // send an OpenRouter key to a paid model.
+  if (kind === 'openrouter') return 'openrouter/free';
   const scope = await scopeFor(kind);
   const override = process.env[ENV_OVERRIDE[kind]];
-  if (override && !rejectedOverride.has(scope)) return override;
+  if (override && override !== exclude && !rejectedOverride.has(scope)) return override;
   const cached = cache.get(scope);
-  if (cached && cached.until > Date.now()) return cached.model;
+  if (cached && cached.until > Date.now() && cached.model !== exclude) return cached.model;
 
-  const available = await listModels(kind);
-  let chosen = FALLBACK[kind];
+  const available = (await listModels(kind, signal))?.filter((id) => id !== exclude);
+  let chosen = FALLBACK[kind] === exclude ? undefined : FALLBACK[kind];
 
-  if (available) {
+  if (available?.length) {
     const preferred = PREFERRED[kind] || [];
     const hit =
       preferred.map((p) => available.find((id) => id.startsWith(p))).find(Boolean) ||
@@ -114,22 +121,21 @@ export async function modelFor(kind) {
   }
 
   if (cache.size >= 200) cache.delete(cache.keys().next().value);
-  cache.set(scope, { model: chosen, until: Date.now() + 3600000 });
+  if (chosen && !signal?.aborted) {
+    cache.set(scope, { model: chosen, until: Date.now() + (available?.length ? 3600000 : 60000) });
+  }
   return chosen;
 }
 
-// Called when a provider rejects the model we asked for. Drops the cached
-// choice so the next attempt rediscovers, and reports what else is on offer.
-export async function forgetModel(kind) {
+// Drop the rejected model so the next attempt can discover a different one.
+export async function forgetModel(kind, model = process.env[ENV_OVERRIDE[kind]]) {
   const scope = await scopeFor(kind);
   cache.delete(scope);
   // If a pinned model is what just failed, stop trusting the pin.
-  if (process.env[ENV_OVERRIDE[kind]]) {
+  if (model && model === process.env[ENV_OVERRIDE[kind]]) {
     if (rejectedOverride.size >= 200) rejectedOverride.delete(rejectedOverride.values().next().value);
     rejectedOverride.add(scope);
   }
-  const available = await listModels(kind);
-  return available || [];
 }
 
 // What the deployment pinned, and whether the provider still serves it. Used by

@@ -6,6 +6,7 @@ import { cronHintFor, correctedScheduledAt } from '../lib/schedule.js';
 import { parseCopy, buildPrompts, generateCopy } from '../lib/pipeline.js';
 import { withUserKeys } from '../lib/keycontext.js';
 import { modelFor, forgetModel, pinnedModel } from '../lib/models.js';
+import { toCsv } from '../lib/csv.js';
 
 test('publishing avoids a repeated CTA, including punctuation differences', () => {
   const text = composeMessage({ caption: 'Your next project.\nGet it now — link in bio!', cta: 'Get it now – link in bio', hashtags: ['art', '#Art'] });
@@ -97,4 +98,66 @@ test('one restricted credential cannot poison another credential’s model cache
     if (originalOverride === undefined) delete process.env.GROQ_MODEL;
     else process.env.GROQ_MODEL = originalOverride;
   }
+});
+
+test('fast Groq model gets a bounded request and can fail over to the free router', async () => {
+  const originalFetch = globalThis.fetch;
+  const previousGroqModel = process.env.GROQ_MODEL;
+  const previousOpenRouterModel = process.env.OPENROUTER_MODEL;
+  const requests = [];
+  delete process.env.GROQ_MODEL;
+  process.env.OPENROUTER_MODEL = 'paid-model';
+  globalThis.fetch = async (url, { body, signal }) => {
+    assert.ok(signal);
+    if (String(url).endsWith('/models')) {
+      return Response.json({ data: [{ id: 'openai/gpt-oss-120b' }, { id: 'openai/gpt-oss-20b' }] });
+    }
+    requests.push(JSON.parse(body));
+    if (String(url).includes('groq')) return Response.json({ error: { message: 'Quota exhausted' } }, { status: 429 });
+    assert.equal(url, 'https://openrouter.ai/api/v1/chat/completions');
+    return Response.json({ choices: [{ message: { content: '{"caption":"One page at a time."}' } }] });
+  };
+  try {
+    const copy = await withUserKeys(null, () => generateCopy(buildPrompts({ theme: 'Book' }), 'Book'), {
+      groq: 'test-fast-writer', openrouter: 'test-free-fallback',
+    });
+    assert.equal(copy.provider, 'openrouter');
+    assert.deepEqual(requests.map((r) => r.model), ['openai/gpt-oss-20b', 'openrouter/free']);
+    assert.equal(requests[0].reasoning_effort, 'low');
+    assert.equal(requests[0].max_completion_tokens, 1400);
+    assert.equal(requests[1].max_tokens, 1400);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (previousGroqModel === undefined) delete process.env.GROQ_MODEL;
+    else process.env.GROQ_MODEL = previousGroqModel;
+    if (previousOpenRouterModel === undefined) delete process.env.OPENROUTER_MODEL;
+    else process.env.OPENROUTER_MODEL = previousOpenRouterModel;
+  }
+});
+
+test('the writer switches to a different model after retirement', async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async (url, { body }) => {
+    if (String(url).endsWith('/models')) {
+      return Response.json({ data: [{ id: 'openai/gpt-oss-20b' }, { id: 'openai/gpt-oss-120b' }] });
+    }
+    const { model } = JSON.parse(body);
+    requested.push(model);
+    if (model === 'openai/gpt-oss-20b') {
+      return Response.json({ error: { message: 'model_not_found' } }, { status: 404 });
+    }
+    return Response.json({ choices: [{ message: { content: '{"caption":"Make space to create."}' } }] });
+  };
+  try {
+    await withUserKeys(null, () => generateCopy(buildPrompts({ theme: 'Book' }), 'Book'), { groq: 'test-retired' });
+    assert.deepEqual(requested, ['openai/gpt-oss-20b', 'openai/gpt-oss-120b']);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('post history CSV preserves punctuation and disables spreadsheet formulas', () => {
+  assert.equal(
+    toCsv([['Caption', 'Clicks'], ['a, "quote"\nnext line', 2], ['  =1+1', 0], ['@handle', 1]]),
+    '\ufeff"Caption","Clicks"\r\n"a, ""quote""\nnext line",2\r\n"\'  =1+1",0\r\n"\'@handle",1\r\n'
+  );
 });

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PlatformIcon } from '../../../components/BrandIcons';
+import { platformName } from '../../../components/postkit';
 import { RECIPES } from '../../../lib/recipes';
 
 const TONES = [
@@ -26,9 +27,13 @@ export default function CreatePage() {
   const [format, setFormat] = useState('single');
   const [submitting, setSubmitting] = useState(false);
   const [results, setResults] = useState(null);
+  const [batch, setBatch] = useState(null);
+  const [generationError, setGenerationError] = useState('');
+  const [setupError, setSetupError] = useState('');
   const [templates, setTemplates] = useState([]);
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [templateSaved, setTemplateSaved] = useState(false);
+  const [templateError, setTemplateError] = useState('');
   // A post about one product is designed from its own pictures — the default
   // when there are products, since that is what sells.
   const [products, setProducts] = useState([]);
@@ -37,29 +42,37 @@ export default function CreatePage() {
 
   useEffect(() => {
     fetch('/api/connections', { cache: 'no-store' })
-      .then((r) => (r.status === 401 ? (router.push('/login'), null) : r.json()))
+      .then((r) => {
+        if (r.status === 401) { router.push('/login?next=%2Fcreate'); return null; }
+        if (!r.ok) throw new Error('Connections unavailable');
+        return r.json();
+      })
       .then((d) => {
         if (!d) return;
         setPlatforms(d.platforms);
-        const conn = new Set(d.connections.map((c) => c.platform));
+        const conn = new Set(d.connections.filter((c) => c.status === 'connected').map((c) => c.platform));
         setConnected(conn);
         setSelected(conn);
-      });
+      })
+      .catch(() => setSetupError('Could not load your connections. Refresh the page to try again.'));
     fetch('/api/templates', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setTemplates(d.templates || []));
+      .then((d) => d && setTemplates(d.templates || []))
+      .catch(() => {});
     fetch('/api/products', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const list = (d?.products || []).filter((p) => p.enabled);
         setProducts(list);
         if (list[0]) setProductId(String(list[0].id));
-      });
+      })
+      .catch(() => {});
   }, []);
 
   function loadTemplate(id) {
     const t = templates.find((x) => String(x.id) === String(id));
     if (!t) return;
+    setProductId('');
     setForm({
       theme: t.theme || '',
       productName: t.product_name || '',
@@ -73,19 +86,26 @@ export default function CreatePage() {
 
   async function saveTemplate() {
     const name = prompt('Template name:', form.productName || form.theme.slice(0, 40));
-    if (!name) return;
+    if (!name?.trim()) return;
     setSavingTemplate(true);
-    const res = await fetch('/api/templates', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, ...form, platforms: Array.from(selected) }),
-    });
-    if (res.ok) {
+    setTemplateError('');
+    try {
+      const res = await fetch('/api/templates', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim(), ...form, platforms: Array.from(selected) }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (res.status === 401) { router.push('/login?next=%2Fcreate'); return; }
+      if (!res.ok) throw new Error('Template save failed');
       const { template } = await res.json();
       setTemplates((ts) => [template, ...ts]);
       setTemplateSaved(true);
       setTimeout(() => setTemplateSaved(false), 2500);
+    } catch {
+      setTemplateError('Could not save the template. Check your saved templates before trying again.');
+    } finally {
+      setSavingTemplate(false);
     }
-    setSavingTemplate(false);
   }
 
   function toggle(key) {
@@ -97,40 +117,61 @@ export default function CreatePage() {
 
   async function submit(e) {
     e.preventDefault();
-    setSubmitting(true);
+    const payload = {
+      ...form, postType, format, platforms: Array.from(selected),
+      ...(productId ? { product_id: Number(productId), recipe: recipe || undefined } : {}),
+    };
+    setBatch(null);
     setResults(null);
-    // Generates drafts into the review queue — nothing publishes yet.
-    const res = await fetch('/api/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...form, postType, format, platforms: Array.from(selected),
-        ...(productId ? { product_id: Number(productId), recipe: recipe || undefined } : {}),
-      }),
-    });
-    if (res.status === 401) { router.push('/login'); return; }
-    const json = await res.json();
-    const drafts = json.drafts || [];
-    const failures = drafts.filter((d) => !d.ok);
-    if (drafts.length > 0 && failures.length === 0) {
-      // Drafts wait under "Needs you", opened on the first one so the next
-      // step — read it, approve it — is already on screen.
-      const first = drafts.find((d) => d.draft?.id)?.draft.id;
-      router.push(`/schedule?tab=review${first ? `&post=${first}` : ''}`);
-      return;
+    await generate(payload);
+  }
+
+  async function generate(payload, previous = []) {
+    setSubmitting(true);
+    setGenerationError('');
+    try {
+      const res = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(65000),
+      });
+      if (res.status === 401) { router.push('/login?next=%2Fcreate'); return; }
+      const json = await res.json();
+      if (res.status >= 500) throw new Error('Generation outcome unavailable');
+      if (!res.ok) {
+        setGenerationError(json.error || 'Could not generate drafts.');
+        return;
+      }
+      if (!Array.isArray(json.drafts) || json.drafts.length !== payload.platforms.length) {
+        throw new Error('Incomplete generation response');
+      }
+      const drafts = [...previous, ...json.drafts];
+      setBatch(json.recipe ? { ...payload, recipe: json.recipe } : payload);
+      setResults(drafts);
+      if (drafts.every((d) => d.ok)) {
+        router.push(`/schedule?tab=review&post=${drafts[0].draft.id}`);
+      }
+    } catch {
+      setBatch(null);
+      setGenerationError('Generation was interrupted. Check the review queue for saved drafts before generating again.');
+    } finally {
+      setSubmitting(false);
     }
-    setResults(
-      failures.length
-        ? failures.map((f) => ({ platform: f.platform, ok: false, error: f.error }))
-        : [{ platform: 'error', ok: false, error: json.error || 'generation failed' }]
-    );
-    setSubmitting(false);
+  }
+
+  function retryFailed() {
+    if (!batch || submitting) return;
+    const platforms = results.filter((r) => !r.ok).map((r) => r.platform);
+    if (platforms.length) {
+      generate({ ...batch, platforms }, results.filter((r) => r.ok));
+    }
   }
 
   const product = products.find((p) => String(p.id) === String(productId)) || null;
   const canSubmit = (product || form.theme.trim()) && selected.size > 0 && !submitting;
-  const firstPreview = results?.find((r) => r.preview)?.preview;
-  const previewPlatform = results?.find((r) => r.preview)?.platform;
+  const savedCount = results?.filter((r) => r.ok).length ?? 0;
+  const failedCount = (results?.length ?? 0) - savedCount;
 
   return (
     <>
@@ -142,6 +183,13 @@ export default function CreatePage() {
           Schedule for you to read and approve.
         </p>
       </div>
+
+      {setupError && <p className="notice err" role="alert">{setupError}</p>}
+      {generationError && (
+        <p className="notice err" role="alert">
+          {generationError} <a href="/schedule?tab=review">Open review queue</a>
+        </p>
+      )}
 
       <div className="create-grid">
         {/* ---------------- form ---------------- */}
@@ -301,7 +349,7 @@ export default function CreatePage() {
             )}
 
             <div className="field">
-              <label>Publish to</label>
+              <label>Create drafts for</label>
               <div className="checks">
                 {platforms.filter((p) => p.enabled).map((p) => {
                   const isConn = connected.has(p.key);
@@ -328,36 +376,41 @@ export default function CreatePage() {
               {submitting ? <><span className="spinner" /> Generating…</> : 'Generate for review'}
             </button>
 
-            <button type="button" className="btn btn-outline btn-block" disabled={!form.theme.trim() || savingTemplate}
-                    onClick={saveTemplate}>
-              {savingTemplate ? <span className="spinner" /> : templateSaved ? 'Saved ✓' : 'Save as template'}
-            </button>
+            {!product && (
+              <>
+                <button type="button" className="btn btn-outline btn-block" disabled={!form.theme.trim() || savingTemplate}
+                        onClick={saveTemplate}>
+                  {savingTemplate ? 'Saving…' : templateSaved ? 'Saved ✓' : 'Save as template'}
+                </button>
+                {templateError && <p className="hint" role="alert">{templateError}</p>}
+              </>
+            )}
           </form>
         </div>
 
         {/* ---------------- preview / results ---------------- */}
         <div className="preview-sticky">
           <div className="panel">
-            <p className="panel-title">{results ? 'Results' : 'Preview'}</p>
+            <p className="panel-title">{results ? 'Draft results' : 'Preview'}</p>
 
             {!results && (
               <>
-                {form.theme.trim() ? (
+                {product || form.theme.trim() ? (
                   <div className="mock">
                     <div className="mock-head">
                       <span className="mock-avatar" />
                       <div>
-                        <div className="mock-name">{form.productName || 'Your brand'}</div>
-                        <div className="mock-meta">Sponsored · just now</div>
+                        <div className="mock-name">{product?.name || form.productName || 'Your brand'}</div>
+                        <div className="mock-meta">{format === 'video' ? 'Narrated video' : format === 'carousel' ? 'Carousel' : 'Single image'}</div>
                       </div>
                     </div>
-                    <div className="mock-img placeholder-preview"
-                         style={{ display: 'grid', placeItems: 'center', color: 'var(--text-dim)', fontSize: 13 }}>
-                      Image will be generated
-                    </div>
+                    {product?.image_url
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      ? <img className="mock-img create-preview-image" src={product.image_url} alt="" />
+                      : <div className="mock-img placeholder-preview create-preview-placeholder">Artwork preview</div>}
                     <div className="mock-body">
                       <p style={{ color: 'var(--text-dim)' }}>
-                        AI copy for “{form.theme}” in a {form.tone} tone will appear here.
+                        {product?.facts || product?.description || form.theme}
                       </p>
                     </div>
                   </div>
@@ -371,54 +424,28 @@ export default function CreatePage() {
 
             {results && (
               <>
-                {results.map((r, i) => (
-                  <div className="result-item" key={i}>
+                <p className="hint" role="status">{savedCount} saved · {failedCount} failed</p>
+                {results.map((r) => (
+                  <div className="result-item" key={r.platform}>
                     <div className="result-head">
                       <span className={`pill ${r.ok ? 'connected' : 'failed'}`}>
-                        <span className="dot" />{r.ok ? 'Published' : 'Failed'}
+                        <span className="dot" />{r.ok ? 'Draft saved' : 'Failed'}
                       </span>
                       <span className="result-platform">
-                        <PlatformIcon platform={r.platform} size={15} /> {r.platform}
+                        <PlatformIcon platform={r.platform} size={15} /> {platformName(r.platform)}
                       </span>
                     </div>
-                    {(r.post_id || r.error) && (
-                      <p className="result-detail" style={{ marginTop: 8, marginBottom: 0 }}>
-                        {r.ok ? `Post ID: ${r.post_id}` : r.error}
-                      </p>
-                    )}
+                    {r.ok
+                      ? <a className="mini-link" href={`/schedule?tab=review&post=${r.draft.id}`}>Review draft →</a>
+                      : <p className="result-detail" style={{ marginTop: 8, marginBottom: 0 }}>{r.error}</p>}
                   </div>
                 ))}
 
-                {firstPreview && (
-                  <div className="mock" style={{ marginTop: 16 }}>
-                    <div className="mock-head">
-                      <span className="mock-avatar" />
-                      <div>
-                        <div className="mock-name">{form.productName || 'Your brand'}</div>
-                        <div className="mock-meta">
-                          {previewPlatform} · {firstPreview.provider}
-                        </div>
-                      </div>
-                    </div>
-                    {firstPreview.imageUrl && (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img className={`mock-img${previewPlatform === 'pinterest' ? ' tall' : ''}`}
-                           src={firstPreview.imageUrl} alt="Generated post image" />
-                    )}
-                    <div className="mock-body">
-                      {previewPlatform === 'pinterest' && firstPreview.pinTitle && (
-                        <p className="mock-title">{firstPreview.pinTitle}</p>
-                      )}
-                      <p>{firstPreview.caption}</p>
-                      {firstPreview.cta && <p className="mock-cta">{firstPreview.cta}</p>}
-                      <p className="mock-tags">{firstPreview.hashtags}</p>
-                    </div>
-                  </div>
+                {batch && failedCount > 0 && (
+                  <button className="btn btn-outline" disabled={submitting} onClick={retryFailed}>
+                    {submitting ? 'Retrying…' : 'Retry failed platforms'}
+                  </button>
                 )}
-
-                <p className="hint" style={{ marginTop: 14 }}>
-                  Every attempt is logged — <a href="/history">view history →</a>
-                </p>
               </>
             )}
           </div>

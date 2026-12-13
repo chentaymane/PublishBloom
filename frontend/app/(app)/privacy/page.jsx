@@ -71,7 +71,7 @@ export default function PrivacyPage() {
         Only the text needed to generate your content is sent — never your credentials.
       </p>
       <ul>
-        <li>The <strong>AI provider you configure</strong> (Groq, OpenAI, Google Gemini or Anthropic) — generates the written copy.</li>
+        <li>Your configured <strong>AI providers</strong> (Groq, OpenRouter Free, OpenAI, Google Gemini or Anthropic) receive the prompts used to generate written copy. Postly may try another configured provider if the first provider cannot complete the request.</li>
         <li><strong>Pollinations.ai</strong> — generates the images.</li>
         <li>
           <strong>The social platform you connect</strong> (for example Pinterest) — receives

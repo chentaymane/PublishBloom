@@ -22,6 +22,9 @@ export async function POST(request) {
   } catch {
     return NextResponse.json({ error: 'invalid JSON body' }, { status: 400 });
   }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'invalid post details' }, { status: 400 });
+  }
 
   // A post about one of the user's products is designed from its own
   // pictures and written from its real details; without one, the theme the
@@ -36,7 +39,9 @@ export async function POST(request) {
   }
 
   const theme = String(body.theme || '').trim() || product?.name || '';
-  const platforms = Array.isArray(body.platforms) ? body.platforms.filter((p) => PLATFORMS[p]) : [];
+  const platforms = Array.isArray(body.platforms)
+    ? [...new Set(body.platforms.filter((p) => typeof p === 'string' && Object.hasOwn(PLATFORMS, p)))]
+    : [];
   if (!theme) return NextResponse.json({ error: 'pick a product or describe the post' }, { status: 400 });
   if (platforms.length === 0) {
     return NextResponse.json({ error: 'select at least one platform' }, { status: 400 });
@@ -59,7 +64,7 @@ export async function POST(request) {
   };
   // One angle for every platform of this post, so they tell the same story.
   if (product) {
-    input.recipe = RECIPES[body.recipe]
+    input.recipe = typeof body.recipe === 'string' && Object.hasOwn(RECIPES, body.recipe)
       ? body.recipe
       : pickRecipe(product, { postType, seed: Math.floor(Math.random() * 1000), brand }).key;
   }
@@ -95,7 +100,7 @@ export async function POST(request) {
             c.recipe || null,
           ]
         );
-        return { ok: true, draft: rows[0] };
+        return { ok: true, platform, draft: rows[0] };
       } catch (e) {
         return { ok: false, platform, error: e.message };
       }
@@ -108,5 +113,5 @@ export async function POST(request) {
     await requestRender();
   }
 
-  return NextResponse.json({ drafts });
+  return NextResponse.json({ drafts, recipe: input.recipe || null });
 }

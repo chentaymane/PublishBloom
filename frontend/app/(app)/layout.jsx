@@ -6,6 +6,7 @@ import { PostlyLogo } from '../../components/BrandIcons';
 import { SidebarNav, DrawerNav } from '../../components/NavLinks';
 import ThemeToggle from '../../components/ThemeToggle';
 import { isAdminUser } from '../../lib/admin';
+import { hasEnvironmentWriter } from '../../lib/credentials';
 import '../schedule.css';
 
 // Chrome for the signed-in application pages.
@@ -24,8 +25,7 @@ export default async function AppLayout({ children }) {
         'SELECT count(*)::int AS n FROM user_credentials WHERE user_id = $1',
         [Number(user.id)]
       );
-      const hasEnvFallback = Boolean(process.env.GROQ_API_KEY);
-      if (rows[0]?.n === 0 && !hasEnvFallback) redirect('/welcome');
+      if (rows[0]?.n === 0 && !hasEnvironmentWriter()) redirect('/welcome');
     }
   }
 

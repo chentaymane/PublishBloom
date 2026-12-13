@@ -163,6 +163,15 @@ button.sch-card:hover { border-color: var(--border-strong); box-shadow: var(--sh
 .need-actions { display: flex; flex-direction: column; gap: var(--s2); flex-shrink: 0; }
 
 /* Published */
+.published-toolbar {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) minmax(9rem, 12rem) auto;
+  align-items: end; gap: var(--s3); margin-bottom: var(--s4);
+}
+.published-pages { margin-top: var(--s3); }
+@media (max-width: 760px) {
+  .published-toolbar { grid-template-columns: 1fr; }
+}
 .pub-list {
   display: flex; flex-direction: column; margin-bottom: var(--s4);
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);

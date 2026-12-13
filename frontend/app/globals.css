@@ -938,6 +938,8 @@ video.review-img { aspect-ratio: 9 / 16; max-height: 440px; background: #000; ob
 .mock-meta { font-size: 11.5px; color: var(--text-dim); }
 .mock-img { width: 100%; display: block; aspect-ratio: 1 / 1; object-fit: cover; background: var(--surface-2); }
 .mock-img.tall { aspect-ratio: 2 / 3; }
+.mock-img.create-preview-image { object-fit: contain; }
+.create-preview-placeholder { display: grid; place-items: center; color: var(--text-dim); font-size: 13px; }
 .mock-body { padding: var(--s3) var(--s4) var(--s4); font-size: 13.5px; line-height: 1.6; }
 .mock-body p { margin: 0 0 var(--s2); }
 .mock-title { font-weight: 700; font-size: 14.5px; }

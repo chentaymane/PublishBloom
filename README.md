@@ -67,7 +67,7 @@ per user. Auth is Auth.js with email/password (bcrypt) and JWT sessions.
 | Concern          | Choice                                                  |
 |------------------|---------------------------------------------------------|
 | App + API        | Next.js 14 (App Router)                                 |
-| Text generation  | Groq → OpenAI → Gemini → Anthropic, whichever you hold a key for |
+| Text generation  | Groq → OpenRouter Free → OpenAI → Gemini → Anthropic, using configured keys |
 | Image generation | Pollinations.ai (`flux` → `turbo` fallback), no API key  |
 | Voiceover        | Piper TTS, offline, `en_US-ryan-medium` (free)          |
 | Video editing    | FFmpeg — Ken Burns motion, crossfades, burned captions   |
@@ -96,8 +96,9 @@ Required in `.env.local`:
 - `DATABASE_URL` — a free [Neon](https://neon.com) project's **pooled** connection string
 - `AUTH_SECRET` — signs sessions; generate with
   `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
-- **One** AI key: `GROQ_API_KEY` (free, [console.groq.com/keys](https://console.groq.com/keys)),
-  or `OPENAI_API_KEY` / `GEMINI_API_KEY` / `ANTHROPIC_API_KEY`. Do **not** pin a
+- **One** AI key: `GROQ_API_KEY` ([Groq free plan](https://console.groq.com/docs/rate-limits), prefers GPT-OSS 20B),
+  `OPENROUTER_API_KEY` ([Free Models Router](https://openrouter.ai/openrouter/free)),
+  or `OPENAI_API_KEY` / `GEMINI_API_KEY` / `ANTHROPIC_API_KEY`. Leave
   `*_MODEL` variable — Postly asks each provider what it currently serves and
   picks the best available. A pinned id becomes an outage the day it is retired.
 - `APP_BASE_URL` — `http://localhost:3000` locally (auto-detected on Vercel)

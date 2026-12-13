@@ -14,6 +14,7 @@ if (!pool) {
     connectionString,
     ssl: isLocal ? false : { rejectUnauthorized: false },
     max: 3, // serverless: keep the pool small
+    connectionTimeoutMillis: 8000,
     // Neon drops connections when its compute suspends, and a warm lambda
     // can sit on a pooled connection for longer than that. Letting idle ones
     // go quickly means a request rarely picks up a socket that is already
