@@ -3,8 +3,8 @@ import { auth } from '../../../lib/auth';
 import LoginForm from '../../../components/LoginForm';
 
 export const metadata = {
-  title: 'Sign in — Postly',
-  description: 'Sign in to Postly, or create a free account.',
+  title: 'Sign in — PublishBloom',
+  description: 'Sign in to PublishBloom, or create a free account.',
 };
 
 export default async function LoginPage() {

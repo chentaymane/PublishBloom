@@ -513,7 +513,7 @@ function StatusStrip({ data, onKick, kicking }) {
           ) : (
             <>
               <strong>The scheduler missed {sched.missedAt ? whenLong(sched.missedAt) : 'its last run'}.</strong>{' '}
-              Nothing is posted while it is stopped — check the cron job that calls Postly.
+              Nothing is posted while it is stopped — check the cron job that calls PublishBloom.
             </>
           )}
         </span>

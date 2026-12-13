@@ -19,7 +19,7 @@ export async function POST(request, { params }) {
   if (!post) return NextResponse.json({ error: 'scheduled post not found' }, { status: 404 });
 
   // Only a post the aggregator is holding needs cancelling upstream. One held
-  // by Postly has never left this database, so there is nothing to call.
+  // by PublishBloom has never left this database, so there is nothing to call.
   const upstream = await cancelUpstream(post);
 
   // The slot key stays on the row. Cancelling means "not this one" — the

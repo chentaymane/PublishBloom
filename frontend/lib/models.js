@@ -1,6 +1,6 @@
 // Which model each provider should actually be asked for.
 //
-// Postly hardcoded `llama-3.3-70b-versatile` for Groq. Providers retire models
+// PublishBloom hardcoded `llama-3.3-70b-versatile` for Groq. Providers retire models
 // on their own schedule, and when that one went the app did not degrade — every
 // single generation failed with "the model does not exist", on every platform,
 // for as long as nobody looked. A pinned model is a scheduled outage.

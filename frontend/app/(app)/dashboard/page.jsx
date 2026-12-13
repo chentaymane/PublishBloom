@@ -234,7 +234,7 @@ export default function DashboardPage() {
         <Kpi label="Published" value={t.published}
              sub={t.confirmed === t.published ? 'all confirmed live' : `${t.confirmed} confirmed live`}
              tone={t.published > 0 ? 'success' : undefined} href="/schedule?tab=published" />
-        <Kpi label="Tracked link clicks" value={t.clicks} sub="visits through Postly links" tone="accent" />
+        <Kpi label="Tracked link clicks" value={t.clicks} sub="visits through PublishBloom links" tone="accent" />
         <Kpi label="Ready to go out" value={t.scheduled} sub="written and scheduled" href="/schedule" />
         <Kpi label="Automations" value={`${activeAutos}/${d.automations.length}`}
              sub={activeAutos > 0 ? 'running' : 'all paused'} href="/automations" />

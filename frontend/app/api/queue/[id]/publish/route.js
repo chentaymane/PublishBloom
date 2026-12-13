@@ -66,7 +66,7 @@ export async function POST(request, { params }) {
       post_id: result.post_id || null,
       scheduled_at: scheduledAt,
       // A held post is scheduled just as firmly as an aggregator one; the user
-      // only needs to know Postly is the one sending it.
+      // only needs to know PublishBloom is the one sending it.
       held: Boolean(result.held),
     });
   }

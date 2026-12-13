@@ -15,7 +15,7 @@ function Keys() {
       <div className="page-head">
         <h1>Settings</h1>
         <p>
-          Postly runs on your own provider accounts, so your content and your quota stay
+          PublishBloom runs on your own provider accounts, so your content and your quota stay
           yours. Keys are encrypted before they are stored and never shown again.
         </p>
       </div>

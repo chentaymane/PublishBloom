@@ -7,6 +7,7 @@ import { parseCopy, buildPrompts, generateCopy } from '../lib/pipeline.js';
 import { withUserKeys } from '../lib/keycontext.js';
 import { modelFor, forgetModel, pinnedModel } from '../lib/models.js';
 import { toCsv } from '../lib/csv.js';
+import { aggregatorBaseUrl } from '../lib/platforms.js';
 
 test('publishing avoids a repeated CTA, including punctuation differences', () => {
   const text = composeMessage({ caption: 'Your next project.\nGet it now — link in bio!', cta: 'Get it now – link in bio', hashtags: ['art', '#Art'] });
@@ -160,4 +161,20 @@ test('post history CSV preserves punctuation and disables spreadsheet formulas',
     toCsv([['Caption', 'Clicks'], ['a, "quote"\nnext line', 2], ['  =1+1', 0], ['@handle', 1]]),
     '\ufeff"Caption","Clicks"\r\n"a, ""quote""\nnext line",2\r\n"\'  =1+1",0\r\n"\'@handle",1\r\n'
   );
+});
+
+test('aggregated OAuth returns to either configured host and rejects unknown hosts', () => {
+  const before = { APP_BASE_URL: process.env.APP_BASE_URL, PUBLIC_SITE_URL: process.env.PUBLIC_SITE_URL };
+  process.env.APP_BASE_URL = 'https://joinpostly.vercel.app';
+  process.env.PUBLIC_SITE_URL = 'https://publishbloom.com';
+  try {
+    assert.equal(aggregatorBaseUrl('https://publishbloom.com/api/zernio/callback'), 'https://publishbloom.com');
+    assert.equal(aggregatorBaseUrl('https://joinpostly.vercel.app/api/aggregator/callback'), 'https://joinpostly.vercel.app');
+    assert.equal(aggregatorBaseUrl('https://publishbloom.com.example.invalid/'), 'https://joinpostly.vercel.app');
+  } finally {
+    for (const [key, value] of Object.entries(before)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });

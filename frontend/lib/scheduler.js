@@ -1,6 +1,6 @@
 // The scheduler tick.
 //
-// Postly used to have a single daily cron that generated every automation's
+// PublishBloom used to have a single daily cron that generated every automation's
 // whole day in one go and handed the timing to the aggregator. That is why
 // posts went missing: one tick a day is one chance a day, a tick that never
 // arrived lost the day silently, direct connections could not be handed a time
@@ -267,7 +267,7 @@ async function releaseClaim(post, origin) {
   );
 }
 
-// 3. Publish the posts Postly is holding for a specific minute.
+// 3. Publish the posts PublishBloom is holding for a specific minute.
 //
 // Only posts with delivery = 'postly' are ours to send: an aggregator-scheduled
 // post already sits on their side with its time, and publishing it here would

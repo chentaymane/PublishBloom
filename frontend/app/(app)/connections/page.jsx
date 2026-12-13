@@ -22,7 +22,7 @@ function Dashboard() {
   useEffect(() => { load(); }, []);
 
   async function disconnect(id) {
-    if (!confirm('Disconnect this account? Postly will no longer be able to publish to it.')) return;
+    if (!confirm('Disconnect this account? PublishBloom will no longer be able to publish to it.')) return;
     await fetch(`/api/connections/${id}`, { method: 'DELETE' });
     load();
   }
@@ -48,7 +48,7 @@ function Dashboard() {
       <div className="page-head">
         <h1>Connections</h1>
         <p>
-          Connect an account once — Postly publishes to it from then on.
+          Connect an account once — PublishBloom publishes to it from then on.
           {liveCount > 0 && ` ${liveCount} account${liveCount > 1 ? 's' : ''} connected.`}
         </p>
       </div>

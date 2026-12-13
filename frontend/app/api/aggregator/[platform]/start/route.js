@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { appBaseUrl } from '../../../../../lib/platforms';
+import { aggregatorBaseUrl } from '../../../../../lib/platforms';
 import { currentUserId } from '../../../../../lib/auth';
 import {
   socialApiEnabled,
@@ -16,7 +16,7 @@ export const runtime = 'nodejs';
 // redirects back to /api/aggregator/callback.
 export async function GET(request, { params }) {
   const key = params.platform;
-  const base = appBaseUrl();
+  const base = aggregatorBaseUrl(request.url);
 
   const userId = await currentUserId();
   if (!userId) return NextResponse.redirect(`${base}/login`);

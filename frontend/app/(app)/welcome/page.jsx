@@ -64,7 +64,7 @@ export default function WelcomePage() {
   return (
     <div className="wizard">
       <div className="page-head">
-        <h1>Welcome to Postly</h1>
+        <h1>Welcome to PublishBloom</h1>
         <p>Four short steps and your store starts posting itself. You can change all of this later.</p>
       </div>
 
@@ -87,7 +87,7 @@ export default function WelcomePage() {
           <>
             <p className="panel-title">Step 1 — the writer</p>
             <p className="hint" style={{ marginTop: 0 }}>
-              Postly uses your own AI key, so your usage is yours. <strong>Groq is free</strong> and
+              PublishBloom uses your own AI key, so your usage is yours. <strong>Groq is free</strong> and
               takes about a minute to sign up for.
             </p>
             <KeyManager filter={['groq', 'openrouter', 'openai', 'gemini', 'anthropic']} onChange={setCreds} />
@@ -123,7 +123,7 @@ export default function WelcomePage() {
           <>
             <p className="panel-title">Step 3 — connect your accounts</p>
             <p className="hint" style={{ marginTop: 0 }}>
-              One click each. You approve on the platform&apos;s own page — Postly never sees
+              One click each. You approve on the platform&apos;s own page — PublishBloom never sees
               your password.
             </p>
             <div className="grid">

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { appBaseUrl } from '../../../../lib/platforms';
+import { aggregatorBaseUrl } from '../../../../lib/platforms';
 import { currentUserId } from '../../../../lib/auth';
 import { query } from '../../../../lib/db';
 import { listPinterestBoards } from '../../../../lib/zernio';
@@ -13,7 +13,7 @@ export const runtime = 'nodejs';
 //            &profileId=..&accountId=..&username=..
 //   failure: ?postly_state=..&error=...
 export async function GET(request) {
-  const base = appBaseUrl();
+  const base = aggregatorBaseUrl(request.url);
   const url = new URL(request.url);
   const fail = (msg) => NextResponse.redirect(`${base}/?error=${encodeURIComponent(msg.slice(0, 300))}`);
 

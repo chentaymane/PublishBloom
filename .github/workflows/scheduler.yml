@@ -1,4 +1,4 @@
-# Drives Postly's scheduler tick.
+# Drives PublishBloom's scheduler tick.
 #
 # Vercel's cron cannot do this on the Hobby plan: it accepts only a daily
 # expression there, and a daily tick cannot deliver a post at 10:00. So the

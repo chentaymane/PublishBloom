@@ -1,4 +1,4 @@
-// Postly content pipeline: prompt building -> copy generation -> artwork
+// PublishBloom content pipeline: prompt building -> copy generation -> artwork
 // generation -> platform publishing -> logging.
 //
 // Everything here runs inside a serverless request, with one exception: video
@@ -1485,7 +1485,7 @@ export async function findPublishedPost({ conn, platform, content }) {
 
 // True when this connection can be handed a future time and be trusted to
 // release the post itself. Direct platform connections cannot: their APIs
-// publish on receipt. Those posts are held by Postly and sent at the minute
+// publish on receipt. Those posts are held by PublishBloom and sent at the minute
 // (see publishqueued.js), which is what the caller uses this to decide.
 export function canScheduleRemotely(conn) {
   const provider = conn?.provider || 'direct';
@@ -1504,7 +1504,7 @@ export async function publishContent({ conn, platform, content, scheduledAt }) {
     // one ("scheduling is only supported for one-click connections") was the
     // last thing a user saw before an auto automation stopped posting entirely.
     throw new Error(
-      `${platform} is connected directly, so Postly holds the post and publishes it at the ` +
+      `${platform} is connected directly, so PublishBloom holds the post and publishes it at the ` +
       'scheduled minute itself — it cannot be handed to the platform in advance'
     );
   }

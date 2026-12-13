@@ -50,7 +50,7 @@ export async function GET(request) {
       ]), {
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',
-          'Content-Disposition': 'attachment; filename="postly-published.csv"',
+          'Content-Disposition': 'attachment; filename="publishbloom-published.csv"',
           'Cache-Control': 'private, no-store',
         },
       });

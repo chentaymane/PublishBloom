@@ -1,6 +1,6 @@
 // Per-user provider credentials.
 //
-// Postly is multi-tenant: each user brings their own API keys, so nothing here
+// PublishBloom is multi-tenant: each user brings their own API keys, so nothing here
 // reads a global key except as a last-resort fallback for the deployment owner
 // (which keeps the original single-user setup working).
 //

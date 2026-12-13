@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { appBaseUrl } from '../../../../lib/platforms';
+import { aggregatorBaseUrl } from '../../../../lib/platforms';
 import { currentUserId } from '../../../../lib/auth';
 import { query } from '../../../../lib/db';
 import { getAccount, listPinterestBoards } from '../../../../lib/socialapi';
@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 // SocialAPI.ai redirects here after the user authorizes (or denies) on the
 // platform: ?status=success&platform=...&state=...&account_id=acc_...
 export async function GET(request) {
-  const base = appBaseUrl();
+  const base = aggregatorBaseUrl(request.url);
   const url = new URL(request.url);
   const status = url.searchParams.get('status');
   const stateParam = url.searchParams.get('state') || '';

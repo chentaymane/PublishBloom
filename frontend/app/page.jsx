@@ -1,13 +1,13 @@
 import { redirect } from 'next/navigation';
 import { auth } from '../lib/auth';
-import { PostlyLogo, PlatformIcon, NavIcon } from '../components/BrandIcons';
+import { PublishBloomLogo, PlatformIcon, NavIcon } from '../components/BrandIcons';
 import ThemeToggle from '../components/ThemeToggle';
 import './marketing.css';
 
 export const metadata = {
-  title: 'Postly — your social media, on autopilot',
+  title: 'PublishBloom — your social media, on autopilot',
   description:
-    'Describe your business once. Postly writes the posts, makes the artwork, and publishes '
+    'Describe your business once. PublishBloom writes the posts, makes the artwork, and publishes '
     + 'them on your schedule to Pinterest, Instagram, Facebook, LinkedIn and more. '
     + 'Open source and free to self-host.',
 };
@@ -30,7 +30,7 @@ const STEPS = [
   {
     title: 'Set the hours and leave',
     body:
-      'Choose how many posts a day and when. Postly writes them, makes the artwork, '
+      'Choose how many posts a day and when. PublishBloom writes them, makes the artwork, '
       + 'and publishes on time — catching up anything it misses.',
   },
 ];
@@ -88,7 +88,7 @@ export default async function LandingPage() {
   return (
     <div className="marketing">
       <header className="mk-nav">
-        <a href="/" aria-label="Postly home"><PostlyLogo /></a>
+        <a href="/" aria-label="PublishBloom home"><PublishBloomLogo /></a>
         <nav className="mk-nav-links">
           <a className="mk-nav-link hide-sm" href="#services">What it does</a>
           <a className="mk-nav-link hide-sm" href="#how">How it works</a>
@@ -111,7 +111,7 @@ export default async function LandingPage() {
                 Your social media, <span className="mk-mark">on autopilot</span>
               </h1>
               <p className="mk-lede">
-                Describe your business once. Postly writes the posts, makes the artwork, and
+                Describe your business once. PublishBloom writes the posts, makes the artwork, and
                 publishes them on your schedule — while you get on with the actual work.
               </p>
               <div className="mk-cta-row">
@@ -182,7 +182,7 @@ export default async function LandingPage() {
           <span className="mk-eyebrow">What you get</span>
           <h2 className="mk-h2 wide">Everything between an idea and a published post</h2>
           <p className="mk-sub">
-            Not a caption generator you still have to copy and paste. Postly does the whole
+            Not a caption generator you still have to copy and paste. PublishBloom does the whole
             job — writes it, illustrates it, schedules it, sends it, and checks it landed.
           </p>
 
@@ -237,7 +237,7 @@ export default async function LandingPage() {
               <span className="mk-cell-icon"><NavIcon name="check" size={20} /></span>
               <h3>Counts what actually exists</h3>
               <p>
-                A platform accepting a post is not the same as publishing it. Postly reads the
+                A platform accepting a post is not the same as publishing it. PublishBloom reads the
                 real outcome back, so the dashboard shows what is live — not what was sent.
               </p>
             </div>
@@ -282,11 +282,11 @@ export default async function LandingPage() {
             <p className="mk-lede">
               Every line is public. Run it on your own machine, change what you like, or just
               read it to see exactly what happens to your data. The AGPL means anyone who
-              modifies Postly and runs it as a service has to share their changes too — so it
+              modifies PublishBloom and runs it as a service has to share their changes too — so it
               cannot quietly become somebody else&apos;s closed product.
             </p>
             <div className="mk-cta-row">
-              <a className="btn btn-outline btn-lg" href="https://github.com/chentaymane/Postly"
+              <a className="btn btn-outline btn-lg" href="https://github.com/chentaymane/PublishBloom"
                  target="_blank" rel="noreferrer">
                 View the source
               </a>
@@ -351,12 +351,12 @@ export default async function LandingPage() {
       </section>
 
       <footer className="mk-footer">
-        <span>© {new Date().getFullYear()} Postly · AGPL-3.0</span>
+        <span>© {new Date().getFullYear()} PublishBloom · AGPL-3.0</span>
         <nav className="mk-footer-links">
           <a href="/login">Sign in</a>
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>
-          <a href="https://github.com/chentaymane/Postly" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/chentaymane/PublishBloom" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
       </footer>
     </div>

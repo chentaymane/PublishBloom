@@ -1,7 +1,7 @@
-# Postly
+# PublishBloom
 
 **Open-source, self-hosted social media autopilot.** Describe your business
-once; Postly writes the posts, makes the artwork, and publishes them on a
+once; PublishBloom writes the posts, makes the artwork, and publishes them on a
 schedule — to Pinterest, Instagram, Facebook, LinkedIn, Threads, YouTube and
 TikTok.
 
@@ -14,7 +14,7 @@ required to run the whole thing for yourself.
 It is **multi-tenant by design** — every connection, post and API key belongs to
 a `user_id` — so it works equally as a personal tool or as the basis of a SaaS.
 
-Enter a theme or product name, pick your connected accounts, and Postly:
+Enter a theme or product name, pick your connected accounts, and PublishBloom:
 
 1. Generates marketing copy (caption, hashtags, CTA) with a free LLM
 2. Generates the visuals — one image, a story carousel, or a narrated video
@@ -35,7 +35,7 @@ rejects a set whose slides differ in aspect ratio.
 
 ## Architecture
 
-Postly runs as a single **Next.js** app — frontend, API, OAuth, and the
+PublishBloom runs as a single **Next.js** app — frontend, API, OAuth, and the
 generation pipeline — backed by **Postgres**. No Docker, no separate
 orchestrator, deployable free to Vercel + Neon.
 
@@ -99,7 +99,7 @@ Required in `.env.local`:
 - **One** AI key: `GROQ_API_KEY` ([Groq free plan](https://console.groq.com/docs/rate-limits), prefers GPT-OSS 20B),
   `OPENROUTER_API_KEY` ([Free Models Router](https://openrouter.ai/openrouter/free)),
   or `OPENAI_API_KEY` / `GEMINI_API_KEY` / `ANTHROPIC_API_KEY`. Leave
-  `*_MODEL` variable — Postly asks each provider what it currently serves and
+  `*_MODEL` variable — PublishBloom asks each provider what it currently serves and
   picks the best available. A pinned id becomes an outage the day it is retired.
 - `APP_BASE_URL` — `http://localhost:3000` locally (auto-detected on Vercel)
 - `CRON_SECRET` — authorises the scheduler tick; without it automations never run
@@ -156,7 +156,9 @@ accounts you own without app review.
 2. Push this repo to GitHub, then import it in **Vercel** with **root
    directory = `frontend`**.
 3. Add the env vars from `.env.example` in Vercel, setting
-   `APP_BASE_URL` to your deployed URL (e.g. `https://postly.vercel.app`).
+   `APP_BASE_URL` to the deployed URL registered with your OAuth providers.
+   During a domain transition, set `PUBLIC_SITE_URL` to the new HTTPS origin so
+   aggregator callbacks can return to the host where the user signed in.
 4. Run `npm run db:setup` once against the Neon URL to create the tables.
 5. Update each platform app's redirect URI to the deployed URL.
 
@@ -184,7 +186,7 @@ Each tick does six things, all of them safe to repeat:
 5. **Writes** the posts for every slot in the next 24 hours that has none yet
 6. **Reconciles** what the platforms actually did with what we assumed
 
-Posts are written **a day ahead** and held by Postly until their minute
+Posts are written **a day ahead** and held by PublishBloom until their minute
 (`POSTLY_PLAN_AHEAD_HOURS`, default 24). That is what makes the **Schedule**
 page possible: every upcoming post already exists, so it can be read, edited,
 re-written, moved to another product, skipped or posted early — right up to the
@@ -244,7 +246,7 @@ serverless database's free allowance).
 
 ### Delivery: who holds the post
 
-Automation posts are **always held by Postly** and published by the tick at
+Automation posts are **always held by PublishBloom** and published by the tick at
 their minute, whatever the connection — a post handed to an aggregator with a
 time can only be cancelled, not changed. A post you schedule by hand from a
 draft still goes to the aggregator when the connection is one, so it lands on
@@ -382,13 +384,13 @@ does not prove a public post remains available; open the returned permalink too.
 `npm test` runs offline regressions for content validation, provider isolation,
 CTA formatting, attribution and timezone scheduling. Pinterest links go directly
 to the store with UTM tags; their clicks are measured in store analytics, not
-Postly's redirect counter. Known link-preview bots are excluded from new click
+PublishBloom's redirect counter. Known link-preview bots are excluded from new click
 records; historical counts are unchanged.
 
 Issues and pull requests are welcome.
 
 ```bash
-git clone https://github.com/<you>/Postly && cd Postly/frontend
+git clone https://github.com/<you>/PublishBloom && cd PublishBloom/frontend
 npm install && cp .env.example .env.local   # fill in DATABASE_URL + one AI key
 npm run db:setup && npm run dev
 ```

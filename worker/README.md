@@ -1,4 +1,4 @@
-# Postly render worker
+# PublishBloom render worker
 
 Turns video drafts into finished vertical MP4s. It runs outside the app because
 the two tools that do the work — Piper and FFmpeg — cannot run on the

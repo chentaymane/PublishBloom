@@ -27,7 +27,7 @@ export const SOCIALAPI_PLATFORMS = new Set([
   'google',
 ]);
 
-// Postly platform key -> SocialAPI platform name.
+// PublishBloom platform key -> SocialAPI platform name.
 export function toSocialApiPlatform(key) {
   if (key === 'x') return 'twitter';
   return key;

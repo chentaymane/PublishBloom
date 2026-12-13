@@ -163,7 +163,7 @@ export async function publishQueuedPost(post, { scheduledAt = null } = {}) {
     return { ok: false, status: post.status, error: 'the video has not finished rendering yet' };
   }
 
-  // A future time on a connection that cannot hold one is not an error: Postly
+  // A future time on a connection that cannot hold one is not an error: PublishBloom
   // keeps the post and the scheduler publishes it at the minute. This is what
   // used to fail outright, which is why auto automations on directly connected
   // accounts generated posts and then never sent any of them.

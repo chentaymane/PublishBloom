@@ -13,7 +13,7 @@ const META_SCOPES = [
   'instagram_content_publish',
 ];
 
-// Every format Postly can make. A platform lists the ones it will actually
+// Every format PublishBloom can make. A platform lists the ones it will actually
 // accept; anything not listed is refused by the platform, not by us.
 const ALL_FORMATS = ['single', 'carousel', 'video'];
 
@@ -171,6 +171,16 @@ export function appBaseUrl() {
     return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   }
   return 'http://localhost:3000';
+}
+
+// Aggregated OAuth stores state in a host-only cookie. During a domain
+// transition, send users back to the configured host where they started.
+// Direct OAuth continues using the platform's registered redirect URI.
+export function aggregatorBaseUrl(requestUrl) {
+  const fallback = appBaseUrl();
+  const origin = new URL(requestUrl).origin;
+  const allowed = [fallback, process.env.PUBLIC_SITE_URL].filter(Boolean);
+  return allowed.some((url) => new URL(url).origin === origin) ? origin : fallback;
 }
 
 export function redirectUri(platformKey) {

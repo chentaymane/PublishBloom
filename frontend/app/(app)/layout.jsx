@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { auth, signOut } from '../../lib/auth';
 import { query } from '../../lib/db';
-import { PostlyLogo } from '../../components/BrandIcons';
+import { PublishBloomLogo } from '../../components/BrandIcons';
 import { SidebarNav, DrawerNav } from '../../components/NavLinks';
 import ThemeToggle from '../../components/ThemeToggle';
 import { isAdminUser } from '../../lib/admin';
@@ -55,7 +55,7 @@ export default async function AppLayout({ children }) {
     <div className="shell">
       <aside className="sidebar">
         <div className="sidebar-brand">
-          <a href="/dashboard" aria-label="Postly home"><PostlyLogo /></a>
+          <a href="/dashboard" aria-label="PublishBloom home"><PublishBloomLogo /></a>
         </div>
 
         <nav aria-label="Main">
@@ -80,7 +80,7 @@ export default async function AppLayout({ children }) {
 
       <div className="content">
         <header className="topbar">
-          <a href="/dashboard" aria-label="Postly home"><PostlyLogo /></a>
+          <a href="/dashboard" aria-label="PublishBloom home"><PublishBloomLogo /></a>
           <div className="topbar-actions">
             <ThemeToggle />
             <form action={doSignOut}>
@@ -101,7 +101,7 @@ export default async function AppLayout({ children }) {
 function SiteFooter() {
   return (
     <footer className="footer">
-      <span>© {new Date().getFullYear()} Postly</span>
+      <span>© {new Date().getFullYear()} PublishBloom</span>
       <span className="footer-sep">·</span>
       <a href="/privacy">Privacy Policy</a>
       <span className="footer-sep">·</span>

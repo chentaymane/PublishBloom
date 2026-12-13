@@ -1,4 +1,4 @@
-"""Turns a Postly video job into a finished vertical MP4.
+"""Turns a PublishBloom video job into a finished vertical MP4.
 
 Everything here is free and runs offline on an ordinary PC:
 

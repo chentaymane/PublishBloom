@@ -1,6 +1,6 @@
 export const metadata = {
-  title: 'Privacy Policy — Postly',
-  description: 'How Postly collects, uses, stores, and deletes your data.',
+  title: 'Privacy Policy — PublishBloom',
+  description: 'How PublishBloom collects, uses, stores, and deletes your data.',
 };
 
 const UPDATED = 'July 2026';
@@ -16,7 +16,7 @@ export default function PrivacyPage() {
       <p className="legal-meta">Last updated: {UPDATED}</p>
 
       <p>
-        Postly (&ldquo;the Service&rdquo;) helps you generate marketing content and publish it to
+        PublishBloom (&ldquo;the Service&rdquo;) helps you generate marketing content and publish it to
         social media accounts that you choose to connect. This policy explains what
         data we collect, why, and how you can remove it.
       </p>
@@ -71,7 +71,7 @@ export default function PrivacyPage() {
         Only the text needed to generate your content is sent — never your credentials.
       </p>
       <ul>
-        <li>Your configured <strong>AI providers</strong> (Groq, OpenRouter Free, OpenAI, Google Gemini or Anthropic) receive the prompts used to generate written copy. Postly may try another configured provider if the first provider cannot complete the request.</li>
+        <li>Your configured <strong>AI providers</strong> (Groq, OpenRouter Free, OpenAI, Google Gemini or Anthropic) receive the prompts used to generate written copy. PublishBloom may try another configured provider if the first provider cannot complete the request.</li>
         <li><strong>Pollinations.ai</strong> — generates the images.</li>
         <li>
           <strong>The social platform you connect</strong> (for example Pinterest) — receives
@@ -95,7 +95,7 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p>
-        Revoking Postly&rsquo;s access from within a platform&rsquo;s own settings (for example
+        Revoking PublishBloom&rsquo;s access from within a platform&rsquo;s own settings (for example
         Pinterest&rsquo;s connected-apps page) also invalidates the token we hold.
       </p>
 

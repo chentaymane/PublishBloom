@@ -1,6 +1,6 @@
 export const metadata = {
-  title: 'Terms of Service — Postly',
-  description: 'The terms that govern your use of Postly.',
+  title: 'Terms of Service — PublishBloom',
+  description: 'The terms that govern your use of PublishBloom.',
 };
 
 const UPDATED = 'July 2026';
@@ -16,13 +16,13 @@ export default function TermsPage() {
       <p className="legal-meta">Last updated: {UPDATED}</p>
 
       <p>
-        By creating an account or using Postly (&ldquo;the Service&rdquo;), you agree to these
+        By creating an account or using PublishBloom (&ldquo;the Service&rdquo;), you agree to these
         terms. If you do not agree, please do not use the Service.
       </p>
 
       <h2>What the Service does</h2>
       <p>
-        Postly generates marketing copy and images from the prompts you provide, and
+        PublishBloom generates marketing copy and images from the prompts you provide, and
         publishes the result to social media accounts you have connected. You direct what
         gets created and where it is published.
       </p>

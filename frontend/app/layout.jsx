@@ -11,7 +11,7 @@ const inter = Inter({
 });
 
 export const metadata = {
-  title: 'Postly — AI Social Publishing',
+  title: 'PublishBloom — AI Social Publishing',
   description:
     'Generate marketing copy and images with AI, then publish to all your social platforms in one click.',
 };

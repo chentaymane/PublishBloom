@@ -1,6 +1,6 @@
 // Starter presets, so a new account is not staring at six empty boxes.
 //
-// Postly's prompts used to name colouring books and a five-year-old with curly
+// PublishBloom's prompts used to name colouring books and a five-year-old with curly
 // hair directly in the source. That made every user's posts drift toward one
 // shop's world no matter what they sold. The specifics belong to the user now;
 // these presets only fill the form in for them, and every field stays editable.

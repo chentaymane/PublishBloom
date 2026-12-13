@@ -1,4 +1,4 @@
-"""Postly render worker.
+"""PublishBloom render worker.
 
 Polls the app for video drafts, renders each one locally with Piper TTS and
 FFmpeg, uploads the MP4, and hands the URL back. Everything it needs runs
@@ -130,7 +130,7 @@ def tick(seen: set | None = None, failures: list | None = None) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Postly video render worker")
+    parser = argparse.ArgumentParser(description="PublishBloom video render worker")
     parser.add_argument("--once", action="store_true", help="drain the queue once and exit")
     args = parser.parse_args()
 

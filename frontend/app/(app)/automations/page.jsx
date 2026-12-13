@@ -631,7 +631,7 @@ function SchedulerHealth({ health, onKick, kicking }) {
                 ? new Date(health.missedAt).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
                 : 'its last run'}.
             </strong>{' '}
-            Nothing goes out while it is stopped. Check the cron job that calls Postly
+            Nothing goes out while it is stopped. Check the cron job that calls PublishBloom
             {health.source ? ` (${SOURCE_LABEL[health.source] || health.source})` : ''}.
           </>
         ) : (

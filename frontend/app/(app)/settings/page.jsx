@@ -93,7 +93,7 @@ export default function SettingsPage() {
       <div className="page-head">
         <h1>Settings</h1>
         <p>
-          Everything here goes into every post Postly writes. The more specific it is, the less
+          Everything here goes into every post PublishBloom writes. The more specific it is, the less
           the copy reads like it could belong to anyone.
         </p>
       </div>
@@ -183,7 +183,7 @@ export default function SettingsPage() {
                     onChange={(e) => set('custom_prompt', e.target.value)}
                     placeholder={PROMPT_PLACEHOLDER} />
           <p className="hint">
-            These outrank Postly&apos;s built-in writing rules, so put anything non-negotiable
+            These outrank PublishBloom&apos;s built-in writing rules, so put anything non-negotiable
             here. Each automation can add rules of its own on top of these.
           </p>
         </div>

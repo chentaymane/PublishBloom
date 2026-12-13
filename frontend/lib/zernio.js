@@ -1,6 +1,6 @@
 // Zernio (formerly Late) client — the primary aggregator. Docs: docs.zernio.com
 //
-// It covers every platform Postly targets except X, and unlike SocialAPI it
+// It covers every platform PublishBloom targets except X, and unlike SocialAPI it
 // does not meter posts on the free tier (the free allowance is counted in
 // connected accounts), so it is preferred wherever it can serve a platform.
 //
@@ -30,7 +30,7 @@ export const ZERNIO_PLATFORMS = new Set([
   'youtube',
 ]);
 
-// Postly platform key -> Zernio platform name.
+// PublishBloom platform key -> Zernio platform name.
 export function toZernioPlatform(key) {
   return key === 'x' ? 'twitter' : key;
 }
@@ -73,14 +73,14 @@ async function api(path, { method = 'GET', body, timeoutMs = READ_TIMEOUT_MS } =
 }
 
 // Zernio requires a profile to connect accounts into. Reuse the first
-// existing profile, else create one named "Postly".
+// existing profile, else create one named "PublishBloom".
 export async function ensureProfile() {
   try {
     const list = await api('/profiles');
     const profiles = list.profiles || list.data || (Array.isArray(list) ? list : []);
     if (profiles.length > 0) return profiles[0]._id || profiles[0].id;
   } catch { /* fall through to create */ }
-  const created = await api('/profiles', { method: 'POST', body: { name: 'Postly' } });
+  const created = await api('/profiles', { method: 'POST', body: { name: 'PublishBloom' } });
   const p = created.profile || created;
   const id = p._id || p.id;
   if (!id) throw new Error('could not create a Zernio profile');

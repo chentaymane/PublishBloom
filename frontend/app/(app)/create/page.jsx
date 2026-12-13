@@ -178,7 +178,7 @@ export default function CreatePage() {
       <div className="page-head">
         <h1>Create a post</h1>
         <p>
-          Pick a product and Postly writes the post and designs the slides from its own
+          Pick a product and PublishBloom writes the post and designs the slides from its own
           pictures — or describe anything else. Nothing goes out yet: the draft waits in
           Schedule for you to read and approve.
         </p>

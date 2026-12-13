@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { signIn } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
-import { PostlyLogo } from './BrandIcons';
+import { PublishBloomLogo } from './BrandIcons';
 
 const FEATURES = [
   'AI writes the caption, hashtags and CTA',
@@ -80,11 +80,11 @@ function LoginFormInner() {
   return (
     <div className="auth-shell">
       <aside className="auth-brand">
-        <PostlyLogo />
+        <PublishBloomLogo />
 
         <div className="auth-pitch">
           <h2>One idea in. Everywhere out.</h2>
-          <p>Describe a product once — Postly creates the post and publishes it across your social accounts.</p>
+          <p>Describe a product once — PublishBloom creates the post and publishes it across your social accounts.</p>
           <ul className="auth-feats">
             {FEATURES.map((f) => (
               <li key={f}><span className="auth-tick">✓</span>{f}</li>

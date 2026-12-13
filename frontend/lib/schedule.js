@@ -255,7 +255,7 @@ export function timezoneLabel(tz, at = new Date()) {
 
 // The crontab an external scheduler should actually use.
 //
-// Postly asked for a tick every five minutes, which is the right answer for
+// PublishBloom asked for a tick every five minutes, which is the right answer for
 // precision and the wrong one for cost: a serverless Postgres suspends its
 // compute after a few idle minutes, and a poll that never lets it idle bills
 // around the clock. Roughly 288 wake-ups a day were being spent to serve five

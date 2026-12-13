@@ -86,7 +86,7 @@ export default function PostEditor({ post: initial, products = [], onClose, onCh
       }
       return json;
     } catch {
-      setError('Could not reach Postly — check your connection.');
+      setError('Could not reach PublishBloom — check your connection.');
       return null;
     } finally {
       setBusy(null);

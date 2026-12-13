@@ -1,4 +1,4 @@
-// Official platform marks (single-path, 24x24) plus the Postly logo.
+// Official platform marks (single-path, 24x24) plus the PublishBloom logo.
 // Rendered inline so no external requests are needed.
 
 const PATHS = {
@@ -27,8 +27,8 @@ export function PlatformIcon({ platform, size = 22 }) {
 }
 
 // Text-only wordmark. Styling lives in .logo-word so it scales with context.
-export function PostlyLogo({ className = '' }) {
-  return <span className={`logo-word ${className}`.trim()}>Postly</span>;
+export function PublishBloomLogo({ className = '' }) {
+  return <span className={`logo-word ${className}`.trim()}>PublishBloom</span>;
 }
 
 // ---------------------------------------------------------------------------

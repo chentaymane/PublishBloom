@@ -241,7 +241,7 @@ export default function ProductsPage() {
           <p className="panel-title">Add a product</p>
 
           <div className="field">
-            <label htmlFor="imp">Paste a product link and let Postly read it</label>
+            <label htmlFor="imp">Paste a product link and let PublishBloom read it</label>
             <div className="key-form">
               <input id="imp" value={importUrl} placeholder="https://yourshop.com/your-book"
                      onChange={(e) => setImportUrl(e.target.value)} />

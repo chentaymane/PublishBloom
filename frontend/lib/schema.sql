@@ -1,4 +1,4 @@
--- Postly schema. Idempotent — safe to run repeatedly.
+-- PublishBloom schema. Idempotent — safe to run repeatedly.
 -- Applied with: npm run db:setup   (targets DATABASE_URL, e.g. Neon)
 
 -- Application users (multi-tenant: every connection and post belongs to one).
@@ -261,7 +261,7 @@ CREATE INDEX IF NOT EXISTS idx_link_clicks_post ON link_clicks (post_id);
 CREATE INDEX IF NOT EXISTS idx_link_clicks_platform ON link_clicks (platform);
 
 -- ---------------------------------------------------------------------------
--- Bring-your-own-keys. Postly is multi-tenant, so every user supplies their
+-- Bring-your-own-keys. PublishBloom is multi-tenant, so every user supplies their
 -- own provider credentials rather than sharing the operator's. Secrets are
 -- sealed with AES-256-GCM (lib/secretbox.js) and never stored in the clear.
 --
@@ -439,7 +439,7 @@ UPDATE queued_posts qp
 -- ---------------------------------------------------------------------------
 -- Bring your own niche.
 --
--- Postly's prompts were written around one store — the examples named colouring
+-- PublishBloom's prompts were written around one store — the examples named colouring
 -- books and a five-year-old with curly hair, and every user's posts inherited
 -- that. A tool that writes for anybody needs the specifics to come from the
 -- user, not from the source code.

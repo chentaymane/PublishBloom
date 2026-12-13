@@ -104,7 +104,7 @@ export async function importFromUrl(rawUrl) {
   try {
     const res = await fetch(url.toString(), {
       // Some shops serve a different page to something that looks like a bot.
-      headers: { 'user-agent': 'Mozilla/5.0 (compatible; Postly/1.0)' },
+      headers: { 'user-agent': 'Mozilla/5.0 (compatible; PublishBloom/1.0)' },
       signal: AbortSignal.timeout(20000),
       redirect: 'follow',
     });

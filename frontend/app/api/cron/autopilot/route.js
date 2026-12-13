@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 
 // Vercel's cron sends the secret as a bearer token. An external scheduler
 // (cron-job.org, GitHub Actions, a home server) usually cannot set headers on a
-// simple GET, so a header or a query parameter is accepted too — Postly must
+// simple GET, so a header or a query parameter is accepted too — PublishBloom must
 // not depend on one hosting provider's cron to post on time.
 function authorized(request) {
   const secret = process.env.CRON_SECRET;

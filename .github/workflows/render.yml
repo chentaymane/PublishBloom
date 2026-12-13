@@ -1,4 +1,4 @@
-# Renders Postly's video drafts into MP4s.
+# Renders PublishBloom's video drafts into MP4s.
 #
 # Rendering needs Piper (voice) and FFmpeg (editing), neither of which can run
 # on the serverless tier the app is deployed to. It used to run on the user's
@@ -24,7 +24,7 @@
 #
 #   On the app (Vercel env vars), for on-demand triggering:
 #     GITHUB_DISPATCH_TOKEN   a fine-grained PAT with Actions: read+write
-#     GITHUB_REPOSITORY       chentaymane/Postly
+#     GITHUB_REPOSITORY       chentaymane/PublishBloom
 
 name: render
 
