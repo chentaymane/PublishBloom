@@ -17,7 +17,7 @@ Two triggers:
 - **On demand** — the app calls the workflow the moment a video draft is
   created, so rendering starts within seconds. Needs `GITHUB_DISPATCH_TOKEN`
   and `GITHUB_REPOSITORY` in the app's environment.
-- **Every 30 minutes** — a safety net for drafts created while a dispatch
+- **Every six hours** — a safety net for drafts created while a dispatch
   failed. It asks the app whether anything is waiting before installing
   anything, so an empty queue costs seconds rather than minutes.
 

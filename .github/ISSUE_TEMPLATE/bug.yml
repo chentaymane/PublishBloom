@@ -1,0 +1,32 @@
+name: Bug report
+description: Help reproduce a problem with setup, drafting, scheduling or delivery.
+body:
+  - type: markdown
+    attributes:
+      value: Remove API keys, cookies, database URLs, account names and private content from screenshots and logs.
+  - type: input
+    id: environment
+    attributes:
+      label: Where did this happen?
+      placeholder: Local Node 22, Chrome, commit or version
+    validations:
+      required: true
+  - type: input
+    id: destination
+    attributes:
+      label: Platform, connection and format
+      placeholder: Instagram, direct OAuth, carousel
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we reproduce it?
+      description: Include the local time and time zone for scheduling problems.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What did you expect and what happened instead?
+      description: Include the exact error or a redacted screenshot if available.
+    validations:
+      required: true
