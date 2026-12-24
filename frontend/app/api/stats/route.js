@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
 import { query } from '../../../lib/db';
 import { currentUserId } from '../../../lib/auth';
+import { bestTimes } from '../../../lib/besttimes';
 import { reconcileUser } from '../../../lib/reconcile';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 // Everything the dashboard shows, in one round trip.
-export async function GET() {
+export async function GET(request) {
   const userId = await currentUserId();
   if (!userId) return NextResponse.json({ error: 'not authenticated' }, { status: 401 });
 
@@ -17,7 +18,7 @@ export async function GET() {
     await reconcileUser(userId, { limit: 15 });
   } catch { /* stale numbers beat a broken dashboard */ }
 
-  const [totals, byPlatform, daily, clicksByPlatform, topPosts, autos, upcoming, recent] =
+  const [totals, byPlatform, daily, clicksByPlatform, topPosts, autos, upcoming, recent, clickHours] =
     await Promise.all([
       query(
         `SELECT
@@ -104,6 +105,14 @@ export async function GET() {
           ORDER BY at DESC LIMIT 6`,
         [userId]
       ),
+      // Clicks by the hour they happened, for the best-times card.
+      query(
+        `SELECT date_trunc('hour', clicked_at) AS hour, count(*)::int AS clicks
+           FROM link_clicks
+          WHERE user_id = $1 AND clicked_at > now() - interval '90 days'
+          GROUP BY 1`,
+        [userId]
+      ),
     ]);
 
   const num = (v) => Number(v || 0);
@@ -132,5 +141,6 @@ export async function GET() {
     automations: autos.rows,
     upcoming: upcoming.rows,
     recent: recent.rows,
+    bestTimes: bestTimes(clickHours.rows, new URL(request.url).searchParams.get('tz')),
   });
 }

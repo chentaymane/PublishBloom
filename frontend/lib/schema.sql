@@ -547,3 +547,28 @@ ALTER TABLE automations
 -- Whether the product's own photograph should be used instead of generated art.
 ALTER TABLE automations
     ADD COLUMN IF NOT EXISTS use_product_image BOOLEAN NOT NULL DEFAULT false;
+
+-- ---------------------------------------------------------------------------
+-- Supabase publishes every table in the public schema through its Data API.
+-- Without row level security, anyone holding the project's public "anon" key
+-- could read password hashes, access tokens and queued posts.
+--
+-- PublishBloom never uses that API: it connects as the tables' owner, which row
+-- level security does not restrict. So it is switched on with no policies,
+-- which closes the API entirely and changes nothing for the app. Only done
+-- where Supabase's roles exist; a no-op on Neon and plain Postgres.
+-- ---------------------------------------------------------------------------
+
+DO $$
+DECLARE t TEXT;
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+        FOREACH t IN ARRAY ARRAY[
+            'users', 'post_logs', 'social_connections', 'brand_profiles',
+            'queued_posts', 'post_templates', 'automations', 'link_clicks',
+            'user_credentials', 'automation_runs', 'system_state', 'products'
+        ] LOOP
+            EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+        END LOOP;
+    END IF;
+END $$;

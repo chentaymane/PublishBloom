@@ -1180,3 +1180,24 @@ video.review-img { aspect-ratio: 9 / 16; max-height: 440px; background: #000; ob
   .prod-main { flex-wrap: wrap; }
   .prod-actions { flex-direction: row; width: 100%; justify-content: flex-start; gap: var(--s4); }
 }
+
+/* ------------------------------------------------ Ideas and post check --- */
+
+.idea-row { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.idea {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  min-height: 44px; padding: var(--s2) var(--s3); text-align: left;
+  font: inherit; font-size: 13px; color: var(--text); cursor: pointer;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  transition: border-color var(--fast) var(--ease);
+}
+.idea:hover { border-color: var(--accent-deep); }
+.idea span { font-size: 12px; color: var(--text-dim); }
+
+.post-checks { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s3) var(--s4); font-size: 13.5px; }
+.post-checks summary { cursor: pointer; font-weight: 650; }
+.post-checks ul { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s1); }
+.post-checks li { display: flex; gap: var(--s2); color: var(--text-soft); }
+.post-checks li > span:first-child { width: 12px; font-weight: 700; flex-shrink: 0; }
+.post-checks li.ok > span:first-child { color: var(--success); }
+.post-checks li.fix > span:first-child { color: var(--warn); }

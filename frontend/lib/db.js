@@ -1,18 +1,15 @@
 // `pg` is CommonJS — default import keeps this loadable by both the Next
 // bundler and plain `node` scripts.
 import pg from 'pg';
+import { connectionConfig } from './dbconfig.js';
 
 const { Pool } = pg;
 
 // Reuse a single pool across hot-reloads (dev) and warm lambdas (Vercel).
 let pool = global.__postlyPool;
 if (!pool) {
-  const connectionString = process.env.DATABASE_URL;
-  // Managed Postgres (Neon/Supabase) requires TLS; local does not.
-  const isLocal = /localhost|127\.0\.0\.1/.test(connectionString || '');
   pool = new Pool({
-    connectionString,
-    ssl: isLocal ? false : { rejectUnauthorized: false },
+    ...connectionConfig(process.env.DATABASE_URL),
     max: 3, // serverless: keep the pool small
     connectionTimeoutMillis: 8000,
     // Neon drops connections when its compute suspends, and a warm lambda
@@ -37,11 +34,16 @@ export function getPool() {
 // reached the database, so sending it once more on a fresh connection is safe.
 const DEAD_CONNECTION = /Connection terminated unexpectedly|Client has encountered a connection error|ECONNRESET|EPIPE/i;
 
+// No connection was ever made — typically a serverless database still waking up
+// — so nothing was sent and a second attempt is safe.
+const NEVER_CONNECTED = /timeout exceeded when trying to connect|due to connection timeout/i;
+
 export async function query(text, params) {
   try {
     return await pool.query(text, params);
   } catch (e) {
-    if (!DEAD_CONNECTION.test(String(e?.message || e?.code || ''))) throw e;
+    const message = String(e?.message || e?.code || '');
+    if (!DEAD_CONNECTION.test(message) && !NEVER_CONNECTED.test(message)) throw e;
     return pool.query(text, params);
   }
 }

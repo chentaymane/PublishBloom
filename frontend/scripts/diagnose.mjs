@@ -1,6 +1,7 @@
 // Read-only operational audit. Never prints secrets or publishes content.
 import nextEnv from '@next/env';
 import pg from 'pg';
+import { connectionConfig, describeDbError, urlAdvice, urlProblem } from '../lib/dbconfig.js';
 import { correctedScheduledAt } from '../lib/schedule.js';
 nextEnv.loadEnvConfig(process.cwd());
 
@@ -22,12 +23,14 @@ if (process.env.APP_BASE_URL) {
     if (!response.ok) failed = true;
   } catch { console.error('App login: unreachable; check APP_BASE_URL and hosting.'); failed = true; }
 }
-if (!process.env.DATABASE_URL) {
-  console.error('Database: DATABASE_URL is missing.');
+const problem = urlProblem(process.env.DATABASE_URL);
+const advice = urlAdvice(process.env.DATABASE_URL);
+if (advice) console.log('Database note:', advice);
+if (problem) {
+  console.error('Database:', problem.message);
   process.exitCode = 1;
 } else {
-  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL,
-    ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false },
+  const pool = new pg.Pool({ ...connectionConfig(process.env.DATABASE_URL),
     max: 1, connectionTimeoutMillis: 10000, query_timeout: 10000 });
   try {
     const heartbeat = await pool.query("SELECT key, updated_at, value->>'source' AS source FROM system_state WHERE key IN ('scheduler','scheduler:app') ORDER BY key");
@@ -54,7 +57,7 @@ if (!process.env.DATABASE_URL) {
       console.table(mismatches);
     }
   } catch (e) {
-    console.error('Database audit failed:', e.code || 'connection/query error', '(check connectivity and run db:setup if the schema is missing).');
+    console.error('Database audit failed:', describeDbError(e).message);
     failed = true;
   } finally { await pool.end(); }
   if (failed) process.exitCode = 1;

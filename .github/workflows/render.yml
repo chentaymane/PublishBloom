@@ -78,12 +78,21 @@ jobs:
       - name: Is there anything to render?
         id: peek
         run: |
-          waiting=$(curl --silent --show-error --location --max-time 30 \
+          # A failed request must not read as an empty queue: that kept these
+          # runs green while the app or its database was down.
+          body=$(curl --silent --show-error --fail-with-body --location --max-time 60 \
+                      --retry 2 --retry-all-errors \
                       --header "Authorization: Bearer $RENDER_WORKER_TOKEN" \
                       --header "x-worker-source: github-actions" \
-                      "$POSTLY_APP_URL/api/render/jobs?peek=1" \
-                    | grep -o '"waiting":[0-9]*' | cut -d: -f2)
-          waiting=${waiting:-0}
+                      "$POSTLY_APP_URL/api/render/jobs?peek=1") || {
+            echo "::error::The app did not answer. Open $POSTLY_APP_URL/api/health to see why."
+            exit 1
+          }
+          waiting=$(echo "$body" | grep -o '"waiting":[0-9]*' | cut -d: -f2) || true
+          if [ -z "$waiting" ]; then
+            echo "::error::The app's answer had no queue count in it"
+            exit 1
+          fi
           echo "waiting=$waiting" >> "$GITHUB_OUTPUT"
           echo "$waiting video(s) waiting"
 

@@ -139,6 +139,27 @@ function NextUp({ items }) {
   );
 }
 
+// When this account's own followers click, rather than a generic "best time".
+function BestTimes({ data }) {
+  if (!data) return null;
+  const list = (rows) => rows.map((r) => `${r.label} (${r.clicks})`).join(', ');
+  return (
+    <section className="panel">
+      <p className="panel-title">Your best times · last 90 days</p>
+      {data.hours.length === 0 ? (
+        <p className="empty">
+          {data.needed} more tracked click{data.needed === 1 ? '' : 's'} needed before a pattern means anything.
+        </p>
+      ) : (
+        <>
+          <p>Most clicks arrive around <strong>{list(data.hours)}</strong>, and on <strong>{list(data.days)}</strong>.</p>
+          <a className="btn btn-outline btn-sm" href="/automations">Change posting times</a>
+        </>
+      )}
+    </section>
+  );
+}
+
 export default function DashboardPage() {
   const [d, setD] = useState(null);
   const [error, setError] = useState(null);
@@ -150,7 +171,8 @@ export default function DashboardPage() {
     const timeout = setTimeout(() => controller.abort(), 30000);
     let active = true;
     setError(null);
-    fetch('/api/stats', { cache: 'no-store', signal: controller.signal })
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    fetch(`/api/stats?tz=${encodeURIComponent(tz)}`, { cache: 'no-store', signal: controller.signal })
       .then(async (r) => {
         if (r.status === 401) { router.push('/login'); return null; }
         if (!r.ok) throw new Error('Could not load your dashboard. Please try again.');
@@ -264,6 +286,8 @@ export default function DashboardPage() {
           )}
         </section>
       </div>
+
+      <BestTimes data={d.bestTimes} />
 
       {d.topPosts.length > 0 && (
         <section className="panel">

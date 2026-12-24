@@ -13,7 +13,7 @@ import { NextResponse } from 'next/server';
 // cookie gains nothing — `auth()` runs again in the page and in every API
 // route, where the signature is actually verified.
 
-const PUBLIC_PATHS = new Set(['/', '/login', '/privacy', '/terms', '/api/signup']);
+const PUBLIC_PATHS = new Set(['/', '/login', '/privacy', '/terms', '/api/signup', '/api/health']);
 
 const SESSION_COOKIES = [
   'authjs.session-token',

@@ -2,7 +2,7 @@
 
 Start with the [local setup](../README.md#quick-start). The Next.js app handles sign-in, account connections, generation and scheduling. Postgres stores user profiles, connections, credentials, queued posts and delivery history. Only narrated videos need a separate worker.
 
-[Connections](#connecting-accounts) · [Deployment](#deployment) · [Scheduler](#running-the-scheduler) · [Diagnostics](#diagnostics) · [Administration](#administration)
+[Supabase](#database-on-supabase) · [Connections](#connecting-accounts) · [Deployment](#deployment) · [Scheduler](#running-the-scheduler) · [Diagnostics](#diagnostics) · [Administration](#administration)
 
 ## Configuration
 
@@ -12,6 +12,19 @@ Use the [environment template](../frontend/.env.example) as the reference. For a
 - **Writing.** Configure one or more of `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` and `ANTHROPIC_API_KEY`. Users can add their own keys in Settings. Leave model overrides unset for automatic selection.
 - **Artwork.** Product posts can use [the product’s own images](../frontend/lib/designer.js). For generated artwork, set `POSTLY_POLLINATIONS_KEY` from [Pollinations](https://enter.pollinations.ai) if keyless requests fail. Configure `BLOB_READ_WRITE_TOKEN` for Vercel Blob storage. Publishing platforms need to fetch the finished media from a public URL.
 - **Public access.** Set `LEGAL_CONTACT_EMAIL` for the Privacy and Terms pages. Keep admin access limited to trusted operators.
+
+## Database on Supabase
+
+1. In your Supabase project, open **Connect** and copy the **Transaction pooler** address. It uses port 6543 and a user named `postgres.<project-ref>`. The direct address (`db.<project-ref>.supabase.co`) is IPv6-only by default, so Vercel cannot reach it.
+2. Replace `[YOUR-PASSWORD]`, brackets included. Percent-encode special characters.
+3. Set the result as `DATABASE_URL`, both in `frontend/.env.local` and in your hosting environment, then redeploy.
+4. Run `npm run db:setup` from `frontend`. **Run it again after every update.** It is safe to repeat.
+
+`db:setup` also turns on row level security for PublishBloom's tables. Supabase otherwise exposes them through its public Data API. The app connects as the tables' owner, so it is not affected.
+
+Connections are encrypted with or without `sslmode=require`. To also verify Supabase's certificate, download it from **Database → Settings** and put its contents in `DATABASE_CA_CERT`.
+
+Supabase pauses free projects that see little activity. Pointing a free uptime monitor at `/api/health` tells you when the database stops answering.
 
 ## Connecting accounts
 
@@ -29,7 +42,7 @@ For example, register `https://your-host.example/api/oauth/instagram/callback` f
 
 ## Deployment
 
-1. Create a Postgres database. For Neon, copy the pooled URL.
+1. Create a Postgres database. For Neon, copy the pooled URL. For Supabase, follow [the steps above](#database-on-supabase).
 2. Import your fork into Vercel with **frontend** as the root directory, or run `npm run build` and `npm start` from that directory on your server.
 3. Set the production environment variables before building. Use the deployed origin for `APP_BASE_URL` and update OAuth callbacks. During a domain change, `PUBLIC_SITE_URL` can direct aggregator callbacks to the new host.
 4. Run `npm run db:setup` against the target database before opening the app to users.

@@ -8,6 +8,13 @@ import { withUserKeys } from '../lib/keycontext.js';
 import { modelFor, forgetModel, pinnedModel } from '../lib/models.js';
 import { toCsv } from '../lib/csv.js';
 import { aggregatorBaseUrl } from '../lib/platforms.js';
+import { readFileSync } from 'node:fs';
+import pg from 'pg';
+import { connectionConfig, describeDbError, urlAdvice, urlProblem } from '../lib/dbconfig.js';
+import { upcomingIdeas } from '../lib/ideas.js';
+import { checkPost } from '../lib/postcheck.js';
+import { toIcs } from '../lib/ics.js';
+import { bestTimes } from '../lib/besttimes.js';
 
 test('publishing avoids a repeated CTA, including punctuation differences', () => {
   const text = composeMessage({ caption: 'Your next project.\nGet it now — link in bio!', cta: 'Get it now – link in bio', hashtags: ['art', '#Art'] });
@@ -177,4 +184,79 @@ test('aggregated OAuth returns to either configured host and rejects unknown hos
       else process.env[key] = value;
     }
   }
+});
+
+test('Supabase URLs connect whatever sslmode says, and other hosts keep verification', () => {
+  const ssl = (url, options) => connectionConfig(url, { ca: undefined, ...options }).ssl;
+  const supabase = 'postgresql://postgres.ref:p%23w@aws-0-eu-west-1.pooler.supabase.com:6543/postgres';
+  for (const q of ['', '?sslmode=require', '?sslmode=no-verify&pgbouncer=true']) {
+    assert.deepEqual(ssl(supabase + q), { rejectUnauthorized: false });
+  }
+  // What pg itself resolves, since it is what used to override the option.
+  const client = new pg.Client(connectionConfig(`${supabase}?sslmode=require`, { ca: undefined }));
+  assert.equal(client.connectionParameters.ssl.rejectUnauthorized, false);
+  assert.equal(client.connectionParameters.password, 'p#w');
+  assert.deepEqual(ssl(`${supabase}?sslmode=verify-full`), { rejectUnauthorized: true });
+  assert.deepEqual(ssl(supabase, { ca: 'A\\nB' }), { ca: 'A\nB', rejectUnauthorized: true });
+  assert.deepEqual(ssl('postgres://u:p@ep-x.neon.tech/db?sslmode=require'), { rejectUnauthorized: true });
+  assert.equal(ssl('postgres://u:p@localhost:5432/db'), false);
+  assert.equal(ssl('postgres://u:p@db:5432/db'), false);
+  assert.notEqual(ssl('postgres://u:localhost@ep-x.neon.tech/db'), false);
+});
+
+test('database failures are explained without leaking connection details', () => {
+  const reason = (e) => describeDbError(e).reason;
+  assert.equal(reason({ code: 'SELF_SIGNED_CERT_IN_CHAIN', message: 'self-signed certificate in certificate chain' }), 'certificate');
+  assert.equal(reason({ code: 'XX000', message: 'Tenant or user not found' }), 'paused_or_missing');
+  assert.equal(reason({ code: '28P01' }), 'bad_password');
+  assert.equal(reason({ code: '42P01' }), 'missing_schema');
+  assert.equal(reason({ message: 'MaxClientsInSessionMode: max clients reached' }), 'too_many_connections');
+  assert.equal(reason({ errors: [{ code: 'ENETUNREACH' }] }), 'ipv6_only');
+  assert.doesNotMatch(describeDbError({ code: 'ENOTFOUND', message: 'getaddrinfo ENOTFOUND db.secretref.supabase.co' }).message, /secretref/);
+  assert.equal(urlProblem('postgresql://postgres:[YOUR-PASSWORD]@db.x.supabase.co/postgres').reason, 'bad_url');
+  assert.equal(urlProblem('postgres://u:p@localhost/db'), null);
+  assert.match(urlAdvice('postgres://u:p@db.x.supabase.co:5432/postgres'), /6543/);
+});
+
+test('every table in the schema is closed to the Supabase Data API', () => {
+  const sql = readFileSync(new URL('../lib/schema.sql', import.meta.url), 'utf8');
+  const created = [...sql.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map((m) => m[1]).sort();
+  const closed = [...sql.match(/FOREACH t IN ARRAY ARRAY\[([^\]]+)\]/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]).sort();
+  assert.deepEqual(closed, created);
+});
+
+test('ideas are upcoming, ordered, and computed for moving dates', () => {
+  const find = (now, name) => upcomingIdeas(new Date(now), { days: 366, limit: 99 }).find((i) => i.name === name)?.date;
+  assert.equal(find('2027-01-02T12:00:00', 'Easter'), '2027-03-28');
+  assert.equal(find('2027-01-02T12:00:00', 'Black Friday'), '2027-11-26');
+  assert.equal(find('2027-01-02T12:00:00', 'Mother’s Day (US)'), '2027-05-09');
+  assert.match(find('2027-01-02T12:00:00', 'Ramadan begins'), /^2027-02-0[789]$/);
+  const next = upcomingIdeas(new Date('2026-12-24T12:00:00'));
+  assert.deepEqual([next[0].name, next[0].inDays, next[1].name], ['Christmas', 1, 'New Year']);
+});
+
+test('post checks catch length, links and missing hashtags', () => {
+  const failing = (p) => checkPost(p).filter((c) => !c.ok).map((c) => c.text).join('|');
+  assert.equal(failing({ platform: 'instagram', caption: 'Which would you pick?', hashtags: '#art #print' }), '');
+  assert.match(failing({ platform: 'instagram', caption: 'See https://a.example', cta: 'Go', hashtags: '#a' }), /link in bio/);
+  assert.match(failing({ platform: 'x', caption: 'a'.repeat(300), cta: 'Go', hashtags: '#a' }), /Too long/);
+  assert.match(failing({ platform: 'linkedin', caption: 'Hello', cta: 'Go' }), /hashtags/);
+  assert.match(failing({ platform: 'pinterest', pin_title: 'A good long title', pin_description: 'x'.repeat(60) }), /no link/);
+});
+
+test('calendar export escapes text and folds long lines by bytes', () => {
+  const ics = toIcs([{ id: 7, platform: 'instagram', status: 'draft', scheduled_at: '2027-01-02T09:30:00Z',
+    title: 'Tea, cake; more', text: 'Line one\nفن '.repeat(20) }], { baseUrl: 'https://app.example/' });
+  assert.match(ics, /DTSTART:20270102T093000Z\r\n/);
+  assert.match(ics, /SUMMARY:Needs approval: instagram: Tea\\, cake\\; more/);
+  assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75 && !l.includes('\n')));
+  assert.match(ics.replace(/\r\n /g, ''), /https:\/\/app\.example\/schedule\?post=7/);
+});
+
+test('best times use the viewer’s zone and wait for enough clicks', () => {
+  const rows = [{ hour: '2027-01-04T23:00:00Z', clicks: 15 }, { hour: '2027-01-05T09:00:00Z', clicks: 5 }];
+  const paris = bestTimes(rows, 'Europe/Paris');
+  assert.deepEqual(paris.hours[0], { label: '00:00', clicks: 15 });
+  assert.deepEqual(paris.days, [{ label: 'Tuesday', clicks: 20 }]);
+  assert.deepEqual(bestTimes(rows.slice(1), 'not/a-zone'), { total: 5, needed: 15, hours: [], days: [] });
 });
