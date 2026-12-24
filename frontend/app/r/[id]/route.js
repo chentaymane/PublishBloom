@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { query } from '../../../lib/db';
+import { describeDbError } from '../../../lib/dbconfig';
 import { taggedLink, isLinkPreview } from '../../../lib/attribution';
 
 export const runtime = 'nodejs';
@@ -16,6 +17,7 @@ export async function GET(request, { params }) {
   const id = Number(params.id);
   let destination = null;
   let platform = 'postly';
+  let lookupFailed = false;
 
   try {
     const { rows } = await query(
@@ -47,10 +49,20 @@ export async function GET(request, { params }) {
         ]
       );
     }
-  } catch {
-    // Swallow: never block the visitor on our own bookkeeping.
+  } catch (e) {
+    // Never block the visitor on our own bookkeeping — but say so in the log.
+    lookupFailed = !destination;
+    console.error('click tracking failed:', describeDbError(e).reason);
   }
 
+  // A database outage is not a bad link. Answering 404 made the two look the
+  // same, and told crawlers that a working link was gone for good.
+  if (lookupFailed) {
+    return NextResponse.json(
+      { error: 'temporarily unavailable, please try again' },
+      { status: 503, headers: { 'Retry-After': '60' } }
+    );
+  }
   if (!destination) {
     return NextResponse.json({ error: 'unknown link' }, { status: 404 });
   }

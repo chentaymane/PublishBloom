@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { query } from '../../../lib/db';
+import { describeDbError } from '../../../lib/dbconfig';
 
 export const runtime = 'nodejs';
 
@@ -42,6 +43,8 @@ export async function POST(request) {
     if (e.code === '23505') {
       return NextResponse.json({ error: 'an account with that email already exists' }, { status: 409 });
     }
-    return NextResponse.json({ error: 'Account creation is temporarily unavailable.' }, { status: 500 });
+    const { reason, message } = describeDbError(e);
+    console.error('signup failed:', reason);
+    return NextResponse.json({ error: `Account creation is unavailable. ${message}`, reason }, { status: 503 });
   }
 }

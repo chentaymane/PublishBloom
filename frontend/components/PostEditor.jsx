@@ -5,6 +5,7 @@ import { PlatformIcon, NavIcon } from './BrandIcons';
 import {
   PLATFORM_COLORS, FORMAT_NAMES, platformName, statusOf, slidesOf, whenLong, relative, angleName,
 } from './postkit';
+import { checkPost } from '../lib/postcheck';
 
 const FIELDS = ['caption', 'hashtags', 'cta', 'pin_title', 'pin_description'];
 
@@ -26,6 +27,25 @@ export function abilities(post) {
     resolve: s === 'unconfirmed',
     held,
   };
+}
+
+// Instant advice on the words as they are typed. Costs nothing: no AI call.
+function PostChecks({ post }) {
+  const checks = checkPost(post);
+  const passed = checks.filter((c) => c.ok).length;
+  return (
+    <details className="post-checks" open={passed < checks.length}>
+      <summary>Post check: {passed} of {checks.length} good</summary>
+      <ul>
+        {checks.map((c, i) => (
+          <li key={i} className={c.ok ? 'ok' : 'fix'}>
+            <span aria-hidden="true">{c.ok ? '✓' : '!'}</span>
+            <span><span className="sr-only">{c.ok ? 'Good: ' : 'To improve: '}</span>{c.text}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
 }
 
 // The side sheet for one post: see it as it will go out, change the words,
@@ -315,6 +335,8 @@ export default function PostEditor({ post: initial, products = [], onClose, onCh
               </div>
             </>
           )}
+
+          {can.edit && <PostChecks post={{ ...post, ...fields }} />}
 
           {can.rewrite && (
             <div className="sheet-rewrite">

@@ -12,6 +12,16 @@ const FEATURES = [
   'Every post logged, with real error details',
 ];
 
+// Why sign-in is unavailable, in words, rather than only that it is.
+async function serviceProblem() {
+  try {
+    const res = await fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+    const { message } = await res.json();
+    if (message) return `Sign-in is unavailable. ${message}`;
+  } catch { /* The app itself is unreachable; say the general thing. */ }
+  return 'Could not reach the account service. Please try again shortly.';
+}
+
 function LoginFormInner() {
   const [mode, setMode] = useState('signin');
   const [form, setForm] = useState({ name: '', email: '', password: '' });
@@ -71,7 +81,7 @@ function LoginFormInner() {
       }
     } catch {
       setError(accountCreated ? 'Account created. Please try signing in again.'
-        : 'Could not reach the account service. Please try again shortly.');
+        : await serviceProblem());
     } finally {
       setBusy(false);
     }

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { query } from '../../../lib/db';
+import { describeDbError } from '../../../lib/dbconfig';
 import { currentUserId } from '../../../lib/auth';
 
 export const runtime = 'nodejs';
@@ -22,6 +23,6 @@ export async function GET(request) {
     );
     return NextResponse.json({ posts: rows });
   } catch (e) {
-    return NextResponse.json({ posts: [], error: e.message });
+    return NextResponse.json({ posts: [], error: describeDbError(e).message }, { status: 503 });
   }
 }

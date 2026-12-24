@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { connectionConfig, describeDbError, urlAdvice, urlProblem } from '../lib/dbconfig.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -18,18 +19,17 @@ try {
 } catch { /* no .env.local — rely on real env */ }
 
 const url = process.env.DATABASE_URL;
-if (!url) {
-  console.error('DATABASE_URL is not set (put it in frontend/.env.local)');
+const problem = urlProblem(url);
+if (problem) {
+  console.error(`${problem.message} (frontend/.env.local)`);
   process.exit(1);
 }
+const advice = urlAdvice(url);
+if (advice) console.warn('Note:', advice);
 
 const sql = readFileSync(join(here, '..', 'lib', 'schema.sql'), 'utf8');
-const needsSsl = !/localhost|127\.0\.0\.1/.test(url);
 
-const client = new pg.Client({
-  connectionString: url,
-  ssl: needsSsl ? { rejectUnauthorized: false } : false,
-});
+const client = new pg.Client({ ...connectionConfig(url), connectionTimeoutMillis: 15000 });
 
 try {
   await client.connect();
@@ -41,7 +41,8 @@ try {
   console.log('Schema applied. Tables:', rows.map((r) => r.table_name).join(', '));
 } catch (e) {
   console.error('Schema setup failed:', e.message);
+  console.error(describeDbError(e).message);
   process.exitCode = 1;
 } finally {
-  await client.end();
+  await client.end().catch(() => {});
 }

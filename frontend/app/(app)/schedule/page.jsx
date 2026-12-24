@@ -722,7 +722,11 @@ function SchedulePage() {
               change or skip any of them before it goes out.
             </p>
           </div>
-          <a className="btn btn-accent" href="/create">Create post</a>
+          <div className="head-actions">
+            <a className="btn btn-outline" href="/api/schedule/calendar" download
+               title="Upcoming posts as a file for Google Calendar, Apple Calendar or Outlook">Add to calendar</a>
+            <a className="btn btn-accent" href="/create">Create post</a>
+          </div>
         </div>
       </div>
 

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { PlatformIcon } from '../../../components/BrandIcons';
 import { platformName } from '../../../components/postkit';
 import { RECIPES } from '../../../lib/recipes';
+import { upcomingIdeas } from '../../../lib/ideas';
 
 const TONES = [
   'friendly and engaging',
@@ -39,8 +40,11 @@ export default function CreatePage() {
   const [products, setProducts] = useState([]);
   const [productId, setProductId] = useState('');
   const [recipe, setRecipe] = useState('');
+  // Filled after mount: the server's date may not be the visitor's.
+  const [ideas, setIdeas] = useState([]);
 
   useEffect(() => {
+    setIdeas(upcomingIdeas());
     fetch('/api/connections', { cache: 'no-store' })
       .then((r) => {
         if (r.status === 401) { router.push('/login?next=%2Fcreate'); return null; }
@@ -82,6 +86,23 @@ export default function CreatePage() {
     });
     const tplPlatforms = Array.isArray(t.platforms) ? t.platforms : [];
     if (tplPlatforms.length) setSelected(new Set(tplPlatforms.filter((p) => connected.has(p))));
+  }
+
+  // An occasion becomes the brief. The chosen product's details come along, so
+  // the post is still about it.
+  function applyIdea(idea) {
+    const p = products.find((x) => String(x.id) === String(productId));
+    setForm((f) => ({
+      ...f,
+      theme: `${idea.name}: ${idea.theme}`,
+      ...(p ? {
+        productName: p.name || '',
+        description: [p.description, p.price].filter(Boolean).join(' · '),
+        destinationUrl: p.url || '',
+      } : {}),
+    }));
+    setPostType(idea.postType);
+    setProductId('');
   }
 
   async function saveTemplate() {
@@ -204,6 +225,20 @@ export default function CreatePage() {
                   <option value="">Choose a template…</option>
                   {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
+              </div>
+            </div>
+          )}
+
+          {ideas.length > 0 && (
+            <div className="field" style={{ marginBottom: 18 }}>
+              <label>Coming up — tap one to post about it</label>
+              <div className="idea-row">
+                {ideas.map((i) => (
+                  <button key={i.name + i.date} type="button" className="idea" onClick={() => applyIdea(i)}>
+                    <strong>{i.name}</strong>
+                    <span>{i.inDays === 0 ? 'today' : i.inDays === 1 ? 'tomorrow' : `in ${i.inDays} days`}</span>
+                  </button>
+                ))}
               </div>
             </div>
           )}
